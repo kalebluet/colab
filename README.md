@@ -4,13 +4,50 @@
 [![MCP Compatible](https://img.shields.io/badge/MCP-1.x-green.svg)](https://modelcontextprotocol.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
+**中文简介** | [English](#english-overview) | [中文详细调优指南 (USAGE_GUIDE.md)](./USAGE_GUIDE.md)
+
+## 中文简介
+
+**Colab Studio** 是一个基于 [`google-colab-cli`](https://github.com/googlecolab/google-colab-cli) 构建的 **MCP Server + 本地 Web 综合控制台**，让你可以在本地通过 AI 客户端（Claude Desktop / Cursor / Antigravity 等）或浏览器界面，一键调度 **Google Colab 云端 GPU（T4 / L4 / A100）** 完成以下多模态生成任务，并自动把成片下载到本地 `~/Downloads`：
+
+1. **AI 视频生成**：支持纯文字提示词、图生视频（I2V）、以及多 `.ipynb` / Frame90 施工蓝图排队出片（集成 `LTX-Video`、`CogVideoX-2B/5B`、`Wan2.1-T2V-1.3B/14B`、`Wan2.1-I2V-14B`），支持 Step 0 参考图下发、可选段间尾帧接力与模型分辨率约束。
+2. **音频、声音克隆与自动字幕**：支持 `F5-TTS` / `CosyVoice2-0.5B` 零样本声音克隆、`Edge-TTS` 多音色配音、`Whisper` 语音识别与字幕烧录、`Demucs` 人声伴奏分离。
+3. **带贴图 3D 资产生成**：支持 `Hunyuan3D-2mv`（多视角融合）、`Hunyuan3D-2`（单图）、`TripoSR`，支持 `Hunyuan3DPaintPipeline` 高清贴图烘焙导出 `.glb`，并在 Web 端内置 Three.js 3D 预览与多角度渲染出图。
+4. **高可用机制**：内置 **GPU 算力无余量自动排队**（遇 `HTTP 503` 每 30 秒自动重试，最多 20 次）、WebSocket 瞬断自动重连、以及将 `<= 20 MB` 输入文件直接内嵌执行脚本（规避 Colab `upload 500` 报错）。
+
+### 中文快速开始
+
+1. 安装 `google-colab-cli` 并完成一次 Google 账号登录授权：
+   ```bash
+   uv tool install git+https://github.com/googlecolab/google-colab-cli
+   colab --auth=oauth2 login
+   ```
+2. **作为 MCP Server 接入**（推荐，填入你的 MCP 客户端配置）：
+   ```json
+   {
+     "mcpServers": {
+       "colab-studio": {
+         "command": "uvx",
+         "args": ["--from", "git+https://github.com/kalebluet/colab", "colab-studio-mcp"]
+       }
+     }
+   }
+   ```
+3. **作为本地 Web 控制台启动**：
+   ```bash
+   uvx --from git+https://github.com/kalebluet/colab colab-studio-web
+   ```
+   启动后浏览器访问 `http://127.0.0.1:8765`。更多参数调优与排错请见 [USAGE_GUIDE.md](./USAGE_GUIDE.md)。
+
+---
+
+## English Overview
+
 **Colab Studio** bridges your local AI agents (via **MCP**) or browser (via **Local Web Console**) to **Google Colab GPUs (T4 / L4 / A100)** using [`google-colab-cli`](https://github.com/googlecolab/google-colab-cli) — enabling zero-setup remote execution for:
 
-1. **AI Video Generation**: Text-to-Video, Image-to-Video, and multi-`.ipynb` / Frame90 blueprint queuing (`LTX-Video`, `CogVideoX-2B/5B`, `Wan2.1-T2V-1.3B/14B`, `Wan2.1-I2V-14B`) with automatic Step 0 reference image staging and last-frame chaining.
+1. **AI Video Generation**: Text-to-Video, Image-to-Video, and multi-`.ipynb` / Frame90 blueprint queuing (`LTX-Video`, `CogVideoX-2B/5B`, `Wan2.1-T2V-1.3B/14B`, `Wan2.1-I2V-14B`) with automatic Step 0 reference image staging and optional last-frame chaining.
 2. **Audio, Voice Cloning & Auto-Subtitles**: Zero-shot voice cloning (`F5-TTS`, `CosyVoice2-0.5B`), fast multi-voice TTS (`Edge-TTS`), `Whisper` speech-to-SRT with optional subtitle burn-in, and `Demucs` vocal/accompaniment separation.
 3. **Textured 3D Asset Generation**: Single-view & multi-view Image-to-3D (`Hunyuan3D-2mv`, `Hunyuan3D-2`, `TripoSR`) with `Hunyuan3DPaintPipeline` high-res texture baking and a built-in Three.js WebGL preview/snapshot renderer.
-
-> 中文详细操作与调优指南请见：[USAGE_GUIDE.md](./USAGE_GUIDE.md)
 
 ---
 
