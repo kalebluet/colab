@@ -1,0 +1,2796 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Colab 综合控制台（本地一键版）</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --fg: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --warning: #d97706;
+      --code-bg: #0f172a;
+      --code-fg: #e2e8f0;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --card: #111827;
+        --border: #1f2937;
+        --fg: #f1f5f9;
+        --muted: #94a3b8;
+        --primary: #3b82f6;
+        --primary-fg: #ffffff;
+        --danger: #ef4444;
+        --success: #22c55e;
+        --warning: #f59e0b;
+        --code-bg: #030712;
+        --code-fg: #cbd5e1;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .container { max-width: 1120px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+    h1 { margin: 0; font-size: 18px; font-weight: 600; }
+    .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .stack { display: flex; flex-direction: column; gap: 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin: 0 0 10px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    @media (max-width: 600px) { .row-2, .row-3 { grid-template-columns: 1fr; } }
+    label.field { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      padding: 7px 9px;
+      font-size: 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--fg);
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 10px;
+      cursor: pointer;
+    }
+    .btn {
+      padding: 7px 13px;
+      font-size: 12px;
+      font-weight: 500;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--fg);
+      cursor: pointer;
+    }
+    .btn:hover { opacity: 0.88; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+    .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .dropzone {
+      border: 1.5px dashed var(--border);
+      border-radius: 8px;
+      padding: 18px;
+      text-align: center;
+      background: var(--bg);
+      transition: border-color 0.15s;
+    }
+    .dropzone.active { border-color: var(--primary); }
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--primary);
+      text-decoration: underline;
+      cursor: pointer;
+      font-size: 12px;
+      padding: 0;
+    }
+    .queue-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .q-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--bg);
+    }
+    .q-item.disabled { opacity: 0.5; }
+    .q-meta { min-width: 0; }
+    .q-name { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .q-desc { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .q-actions { display: flex; gap: 4px; flex-shrink: 0; }
+    .mini-btn {
+      padding: 3px 7px;
+      font-size: 11px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--fg);
+      cursor: pointer;
+    }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .stat-box {
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--bg);
+    }
+    .stat-label { font-size: 11px; color: var(--muted); }
+    .stat-val { font-size: 14px; font-weight: 600; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 2px; }
+    .log-box {
+      background: var(--code-bg);
+      color: var(--code-fg);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      line-height: 1.5;
+      padding: 12px;
+      border-radius: 8px;
+      height: 300px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+    }
+    .badge-idle { color: var(--muted); }
+    .badge-running { color: var(--primary); border-color: var(--primary); }
+    .badge-done { color: var(--success); border-color: var(--success); }
+    .badge-error { color: var(--danger); border-color: var(--danger); }
+    .warn-text { color: var(--warning); font-size: 12px; margin-top: 8px; }
+    .err-text { color: var(--danger); font-size: 12px; margin-top: 8px; }
+    .ok-text { color: var(--success); font-size: 12px; margin-top: 8px; }
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .nav-tab {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-tab.active {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+    }
+    textarea.field-area {
+      width: 100%;
+      padding: 8px 10px;
+      font-size: 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--fg);
+      font-family: inherit;
+      resize: vertical;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Colab 综合控制台（本地一键版）</h1>
+        <div class="sub">统一调度本地 <code class="mono">colab</code> CLI：支持多 <code class="mono">.ipynb</code> 首尾帧视频制作、Whisper 自动字幕、AI 配音克隆与人声分离。</div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <span id="authBadge" class="badge badge-idle">登录状态检测中...</span>
+        <span id="jobBadge" class="badge badge-idle">空闲</span>
+        <button id="loginBtn" class="btn btn-primary" type="button">登录 Colab</button>
+        <button id="refreshUsageBtn" class="btn" type="button">刷新实时余额</button>
+      </div>
+    </header>
+
+    <!-- Login Modal -->
+    <div id="loginModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:50; align-items:center; justify-content:center; padding:16px;">
+      <div class="card" style="width:100%; max-width:500px; box-shadow:0 12px 32px rgba(0,0,0,0.28);">
+        <div class="card-title">
+          <span>登录 Google Colab 账号</span>
+          <button id="closeLoginBtn" class="mini-btn" type="button">关闭</button>
+        </div>
+        <div id="loginBody" style="display:flex; flex-direction:column; gap:10px;">
+          <div id="loginStepMsg" class="sub">正在获取 Google 授权链接...</div>
+          <div id="oauthCodeBox" style="display:none; flex-direction:column; gap:10px;">
+            <a id="authUrlLink" href="#" target="_blank" rel="noopener" class="btn btn-primary" style="text-align:center; text-decoration:none; display:block;">
+              1. 点击打开 Google 授权页面
+            </a>
+            <div>
+              <label class="field" for="authCodeInput">2. 完成授权后，粘贴页面显示的授权码 (Code)</label>
+              <input id="authCodeInput" type="text" placeholder="在此粘贴 4/0A... 授权码" />
+            </div>
+            <div style="display:flex; gap:8px; justify-content:flex-end;">
+              <button id="submitCodeBtn" class="btn btn-primary" type="button">提交授权码并刷新余额</button>
+            </div>
+          </div>
+          <div id="loginErrMsg" class="err-text" style="display:none;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Page Switcher -->
+    <nav class="nav-tabs" id="pageTabs">
+      <button type="button" class="nav-tab active" data-page="video">🎬 视频制作（多 .ipynb / 提示词）</button>
+      <button type="button" class="nav-tab" data-page="audio">🎙️ 音频、配音与自动字幕</button>
+      <button type="button" class="nav-tab" data-page="3d">🧊 3D 资产生成</button>
+    </nav>
+
+    <div class="grid">
+      <!-- Left -->
+      <div class="stack">
+        <!-- 1. Colab Runtime (Shared across pages) -->
+        <section class="card">
+          <div class="card-title">1. Colab 算力与输出设置</div>
+          <div class="row-3">
+            <div>
+              <label class="field" for="gpuSelect">加速器 (--gpu)</label>
+              <select id="gpuSelect">
+                <option value="T4">T4 (16GB · 省额度)</option>
+                <option value="L4" selected>L4 (24GB · 推荐)</option>
+                <option value="A100">A100 (大模型推荐)</option>
+                <option value="H100">H100 (旗舰)</option>
+                <option value="G4">G4</option>
+                <option value="CPU">CPU (无 GPU)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field" for="authSelect">认证方式 (--auth)</label>
+              <select id="authSelect">
+                <option value="oauth2" selected>oauth2 (网页授权，推荐)</option>
+                <option value="adc">adc (gcloud CLI)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field" for="sessionName">会话名称 (-s)</label>
+              <input id="sessionName" type="text" value="video-studio" />
+            </div>
+          </div>
+
+          <div style="margin-top:10px;">
+            <label class="field" for="outputDir">本地成品保存目录</label>
+            <input id="outputDir" type="text" value="~/Downloads" />
+          </div>
+
+          <label class="check-row video-only">
+            <input id="chainLastFrame" type="checkbox" checked />
+            <span>段间自动抽尾帧接力（第 2 段起自动以上一段尾帧作首帧，需选 <strong>[支持图片 I2V]</strong> 模型）</span>
+          </label>
+          <label class="check-row video-only">
+            <input id="autoMerge" type="checkbox" checked />
+            <span>全部段落完成后自动合并为一条完整视频（<code>full_merged.mp4</code>）</span>
+          </label>
+          <label class="check-row video-only">
+            <input id="autoDownloadMp4" type="checkbox" checked />
+            <span>队列完成后自动扫描并下载 <code class="mono">/content/</code> 下新生成的视频文件（.mp4/.mov/.webm）</span>
+          </label>
+          <label class="check-row">
+            <input id="autoStop" type="checkbox" checked />
+            <span>全部完成后自动执行 <code class="mono">colab stop</code> 释放算力（防止继续扣费）</span>
+          </label>
+        </section>
+
+        <!-- Video Page Only -->
+        <div id="videoPageLeft" class="stack">
+        <!-- 2. Video Specs & Params -->
+        <section class="card">
+          <div class="card-title">
+            <span>2. 出片模型与成片规格</span>
+            <span id="pixelPreview" class="sub">1280 × 720</span>
+          </div>
+          <div style="margin-bottom:10px;">
+            <label class="field" for="modelSelect">出片模型 / 渲染引擎（带 [支持图片 I2V] 标识的可接收参考图与尾帧接力）</label>
+            <select id="modelSelect">
+              <option value="LTX-Video" selected>LTX-Video [支持图片 I2V]（极速开源 · T4/L4 推荐）</option>
+              <option value="CogVideoX-5B-I2V">CogVideoX-5B-I2V [支持图片 I2V]（高质量 · 建议 L4/A100）</option>
+              <option value="Wan2.1-I2V-14B">Wan2.1-I2V-14B [支持图片 I2V]（旗舰图生视频 · 建议 A100/H100）</option>
+              <option value="edge-tts-preview">Edge-TTS 分镜配音预览片 [支持图片底图]（极速验证节奏）</option>
+              <option value="Wan2.1-T2V-1.3B">Wan2.1-T2V-1.3B [仅文字 T2V]（轻量快速 · T4/L4）</option>
+              <option value="CogVideoX-2B">CogVideoX-2B [仅文字 T2V]（轻量开源 · T4/L4）</option>
+              <option value="CogVideoX-5B">CogVideoX-5B [仅文字 T2V]（高质量 · 建议 L4/A100）</option>
+              <option value="Wan2.1-T2V-14B">Wan2.1-T2V-14B [仅文字 T2V]（高质量 · 建议 A100/H100）</option>
+              <option value="HunyuanVideo">HunyuanVideo [仅文字 T2V]（腾讯混元 · 建议 A100/H100）</option>
+              <option value="Mochi-1">Mochi-1 [仅文字 T2V]（高流畅度 · 建议 A100/H100）</option>
+            </select>
+            <div id="modelConstraintHint" class="sub" style="margin-top:5px; color:#fbbf24;"></div>
+          </div>
+          <div class="row-2">
+            <div>
+              <label class="field" for="aspectSelect">画幅比例 (VIDEO_ASPECT)</label>
+              <select id="aspectSelect">
+                <option value="16:9" selected>16:9 横屏</option>
+                <option value="9:16">9:16 竖屏</option>
+                <option value="1:1">1:1 方形</option>
+                <option value="4:3">4:3 复古</option>
+              </select>
+            </div>
+            <div>
+              <label class="field" for="resSelect">清晰度 (VIDEO_RES)</label>
+              <select id="resSelect">
+                <option value="480p">480p (快速)</option>
+                <option value="720p" selected>720p (高清)</option>
+                <option value="1080p">1080p (超清)</option>
+              </select>
+            </div>
+          </div>
+          <div class="row-3" style="margin-top:10px;">
+            <div>
+              <label class="field" for="fpsSelect">帧率 (VIDEO_FPS)</label>
+              <select id="fpsSelect">
+                <option value="16">16 fps</option>
+                <option value="24" selected>24 fps</option>
+                <option value="30">30 fps</option>
+                <option value="60">60 fps</option>
+              </select>
+            </div>
+            <div>
+              <label class="field" for="durationInput">时长秒数 (VIDEO_DURATION)</label>
+              <input id="durationInput" type="number" min="1" max="120" value="5" />
+            </div>
+            <div>
+              <label class="field" for="seedInput">Seed (可选)</label>
+              <input id="seedInput" type="number" placeholder="留空随机" />
+            </div>
+          </div>
+          <div style="margin-top:10px;">
+            <label class="field" for="promptInput">提示词 / 脚本要求 (VIDEO_PROMPT，可选)</label>
+            <input id="promptInput" type="text" placeholder="留空则使用 .ipynb 内原有提示词" />
+          </div>
+          <div style="margin-top:10px;">
+            <label class="field" for="negPromptInput">负向提示词 (VIDEO_NEG_PROMPT，可选)</label>
+            <input id="negPromptInput" type="text" placeholder="例如：模糊、畸变、水印" />
+          </div>
+          <div class="sub" style="margin-top:10px;">
+            不导入 .ipynb 时，填好提示词即可直接点击右侧「开始制作」；也可加入下方队列混合排队。
+          </div>
+          <div style="margin-top:10px;">
+            <button id="addPromptBtn" class="btn btn-primary" type="button" style="width:100%; padding:9px 14px; font-size:13px; font-weight:600;">
+              + 将当前提示词加入队列
+            </button>
+          </div>
+        </section>
+
+        <!-- Step 0: Reference Images -->
+        <section class="card">
+          <div class="card-title">
+            <span>Step 0. 第 1 段参考图片（角色图 / 场景图 / 物品图）</span>
+            <button id="clearImgsBtn" class="mini-btn" type="button">清空图片</button>
+          </div>
+          <div id="imgDropZone" class="dropzone" style="padding:12px;">
+            <input id="imgFileInput" type="file" accept="image/*" multiple style="display:none;" />
+            <div>
+              拖拽参考图片到此处，或
+              <button id="pickImgBtn" class="link-btn" type="button">点击选择多张图片</button>
+            </div>
+            <div class="sub" style="margin-top:3px;">
+              运行前会先作为 <strong>Step 0</strong> 上传到 Colab <code>/content/outputs/assets/</code>，也可导出内嵌 Step 0 的 <code>.ipynb</code>
+            </div>
+          </div>
+          <div id="imgList" style="display:flex; flex-direction:column; gap:6px; margin-top:10px;"></div>
+        </section>
+
+        <!-- 3. Multi-IPYNB Queue -->
+        <section class="card">
+          <div class="card-title">
+            <span>3. 任务排队队列（.ipynb / 提示词）</span>
+            <button id="clearQueueBtn" class="mini-btn" type="button">清空队列</button>
+          </div>
+          <div id="dropZone" class="dropzone">
+            <input id="nbFileInput" type="file" accept=".ipynb,application/x-ipynb+json" multiple style="display:none;" />
+            <div>
+              拖拽多个 <code>.ipynb</code> 文件到此处，或
+              <button id="pickNbBtn" class="link-btn" type="button">点击选择多个 .ipynb 文件</button>
+            </div>
+            <div class="sub" style="margin-top:4px;">支持调整顺序、启用/跳过，按顺序在同一 Colab VM 中依次运行</div>
+          </div>
+          <div id="queueMsg" class="sub" style="margin-top:8px;"></div>
+          <div id="queueList" class="queue-list"></div>
+        </section>
+        </div><!-- /videoPageLeft -->
+
+        <!-- Audio Page Only -->
+        <div id="audioPageLeft" class="stack" style="display:none;">
+          <section class="card">
+            <div class="card-title">
+              <span>2. 音频 / 配音 / 字幕功能选择</span>
+              <span class="sub">共用上方算力与输出目录</span>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+              <button type="button" class="btn btn-primary" data-audio-mode="whisper">📝 Whisper 自动字幕</button>
+              <button type="button" class="btn" data-audio-mode="tts">🗣️ AI 配音 / 声音克隆</button>
+              <button type="button" class="btn" data-audio-mode="demucs">🎵 人声 / 伴奏分离</button>
+            </div>
+
+            <!-- Whisper / Demucs Input Media -->
+            <div id="audioMediaBox" style="display:flex; flex-direction:column; gap:10px;">
+              <div>
+                <label class="field" for="localMediaPath">方式 A：直接填写本地视频/音频路径（推荐大文件，秒传）</label>
+                <input id="localMediaPath" type="text" placeholder="例如：~/Downloads/video.mp4" />
+              </div>
+              <div>
+                <label class="field">方式 B：或选择本地文件上传</label>
+                <input id="audioMediaInput" type="file" accept="video/*,audio/*" style="font-size:12px;" />
+                <div id="audioMediaName" class="sub" style="margin-top:4px;"></div>
+              </div>
+            </div>
+
+            <!-- Whisper Options -->
+            <div id="whisperOpts" style="margin-top:12px; display:flex; flex-direction:column; gap:10px;">
+              <div class="row-2">
+                <div>
+                  <label class="field" for="whisperModel">Whisper 模型</label>
+                  <select id="whisperModel">
+                    <option value="large-v3-turbo" selected>large-v3-turbo（极速高精度 · 推荐）</option>
+                    <option value="large-v3">large-v3（最高精度）</option>
+                    <option value="medium">medium（均衡）</option>
+                    <option value="small">small（轻量）</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field" for="whisperLang">识别语言</label>
+                  <select id="whisperLang">
+                    <option value="zh" selected>中文 (zh)</option>
+                    <option value="auto">自动检测 (auto)</option>
+                    <option value="en">英文 (en)</option>
+                    <option value="ja">日文 (ja)</option>
+                  </select>
+                </div>
+              </div>
+              <label class="check-row" style="margin-top:2px;">
+                <input id="burnSubtitles" type="checkbox" />
+                <span>如果输入是视频，直接把识别出的 <code>.srt</code> 字幕烧录进视频（输出 <code>_subtitled.mp4</code>）</span>
+              </label>
+            </div>
+
+            <!-- TTS / Voice Cloning Options -->
+            <div id="ttsOpts" style="margin-top:12px; display:none; flex-direction:column; gap:10px;">
+              <div class="row-3">
+                <div>
+                  <label class="field" for="ttsEngine">配音引擎</label>
+                  <select id="ttsEngine">
+                    <option value="edge-tts" selected>Edge-TTS（极速多音色 · 免费）</option>
+                    <option value="f5-tts">F5-TTS（中英声音克隆 · 清晰稳定/推荐）</option>
+                    <option value="cosyvoice">CosyVoice2-0.5B（声音克隆 · 需参考音频）</option>
+                  </select>
+                </div>
+                <div id="edgeVoiceWrap">
+                  <label class="field" for="ttsVoice">Edge-TTS 音色</label>
+                  <select id="ttsVoice">
+                    <option value="zh-CN-YunxiNeural" selected>云希 (沉稳男声)</option>
+                    <option value="zh-CN-YunjianNeural">云健 (纪录片/解说男声)</option>
+                    <option value="zh-CN-XiaoxiaoNeural">晓晓 (自然女声)</option>
+                    <option value="zh-CN-XiaoyiNeural">晓伊 (活泼女声)</option>
+                    <option value="en-US-AndrewNeural">Andrew (英文男声)</option>
+                    <option value="en-US-AriaNeural">Aria (英文女声)</option>
+                  </select>
+                </div>
+                <div id="edgeRateWrap">
+                  <label class="field" for="ttsRate">语速调节</label>
+                  <select id="ttsRate">
+                    <option value="-15%">-15% 慢速</option>
+                    <option value="+0%" selected>正常语速</option>
+                    <option value="+15%">+15% 紧凑</option>
+                    <option value="+25%">+25% 带货快节奏</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="cosyRefBox" style="display:none; flex-direction:column; gap:8px; padding:10px; border:1px dashed var(--border); border-radius:6px;">
+                <div>
+                  <label class="field" for="localRefAudioPath">参考人声音频路径（3~10 秒清晰人声 .wav/.mp3）</label>
+                  <input id="localRefAudioPath" type="text" placeholder="例如：~/Downloads/my_voice.wav" />
+                </div>
+                <div>
+                  <label class="field">或选择参考人声文件上传</label>
+                  <input id="refAudioInput" type="file" accept="audio/*" style="font-size:12px;" />
+                  <div id="refAudioName" class="sub" style="margin-top:4px;"></div>
+                </div>
+                <div>
+                  <label class="field" for="refPromptText">参考音频里说的内容（可选，填了克隆效果更准）</label>
+                  <input id="refPromptText" type="text" placeholder="例如：大家好，欢迎来到我的频道。" />
+                </div>
+              </div>
+
+              <div>
+                <label class="field" for="ttsText">配音文案</label>
+                <textarea id="ttsText" rows="5" class="field-area" placeholder="在这里输入需要配音的台词或旁白文案..."></textarea>
+              </div>
+            </div>
+
+            <!-- Demucs Info -->
+            <div id="demucsOpts" style="margin-top:12px; display:none;">
+              <div class="sub">
+                将使用 <strong>Demucs</strong> 把上传的视频/音频分离为纯人声（<code>_vocals.wav</code>）和纯伴奏（<code>_no_vocals.wav</code>）并自动下载。
+              </div>
+            </div>
+
+            <div style="margin-top:14px;">
+              <button id="audioStartBtn" class="btn btn-primary" type="button" style="width:100%; padding:10px 14px; font-size:13px; font-weight:600;">
+                开始执行音频 / 字幕任务
+              </button>
+            </div>
+          </section>
+        </div><!-- /audioPageLeft -->
+
+        <!-- 3D Page Only -->
+        <div id="model3dPageLeft" class="stack" style="display:none;">
+          <section class="card">
+            <div class="card-title">
+              <span>2. 单图 / 多视角生成 3D 资产（.glb / .obj）</span>
+              <span class="sub">共用上方算力与输出目录</span>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <div>
+                <label class="field" for="engine3dSelect">3D 生成引擎</label>
+                <select id="engine3dSelect">
+                  <option value="triposr" selected>TripoSR [单图]（极速开源 · T4/L4 推荐 · 输出 .glb + .obj）</option>
+                  <option value="hunyuan3d-mv">Hunyuan3D-2mv [支持多图融合]（正/左/右/背多视角融合 · 建议 L4/A100）</option>
+                  <option value="hunyuan3d">Hunyuan3D-2 [单图]（腾讯混元 3D · 高精度 · 建议 L4/A100）</option>
+                </select>
+              </div>
+              <div id="single3dBox" style="display:flex; flex-direction:column; gap:10px;">
+                <div>
+                  <label class="field" for="local3dImagePath">方式 A：直接填写本地商品图/角色图路径</label>
+                  <input id="local3dImagePath" type="text" placeholder="例如：~/Downloads/PROD_01.png" />
+                </div>
+                <div>
+                  <label class="field">方式 B：或选择本地图片上传</label>
+                  <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <input id="image3dInput" type="file" accept="image/*" style="font-size:12px; flex:1;" />
+                    <button id="clearSingle3dBtn" class="mini-btn" type="button">清除图片</button>
+                  </div>
+                  <div id="image3dPreviewWrap" style="display:none; margin-top:8px; align-items:center; gap:8px;">
+                    <img id="image3dPreview" src="" alt="" style="width:48px; height:48px; object-fit:cover; border-radius:6px; border:1px solid var(--border);" />
+                    <span id="image3dName" class="sub"></span>
+                  </div>
+                </div>
+              </div>
+              <div id="mv3dBox" style="display:none; flex-direction:column; gap:8px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                  <span class="sub">请至少上传正面图，其余角度（左/右/背）按需补充：</span>
+                  <button id="clearAllMvBtn" class="mini-btn" type="button">清空全部视角图</button>
+                </div>
+                <div class="row-2">
+                  <div style="padding:8px; border:1px solid var(--border); border-radius:6px; background:var(--bg);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                      <label class="field" style="margin:0;">正面视角 (front · 必填)</label>
+                      <button type="button" class="mini-btn" data-mv-clear="front">清除</button>
+                    </div>
+                    <input type="file" accept="image/*" data-mv-file="front" style="font-size:11.5px;" />
+                    <input type="text" data-mv-path="front" placeholder="或填本地路径" style="margin-top:6px;" />
+                  </div>
+                  <div style="padding:8px; border:1px solid var(--border); border-radius:6px; background:var(--bg);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                      <label class="field" style="margin:0;">左侧视角 (left · 可选)</label>
+                      <button type="button" class="mini-btn" data-mv-clear="left">清除</button>
+                    </div>
+                    <input type="file" accept="image/*" data-mv-file="left" style="font-size:11.5px;" />
+                    <input type="text" data-mv-path="left" placeholder="或填本地路径" style="margin-top:6px;" />
+                  </div>
+                  <div style="padding:8px; border:1px solid var(--border); border-radius:6px; background:var(--bg);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                      <label class="field" style="margin:0;">右侧视角 (right · 可选)</label>
+                      <button type="button" class="mini-btn" data-mv-clear="right">清除</button>
+                    </div>
+                    <input type="file" accept="image/*" data-mv-file="right" style="font-size:11.5px;" />
+                    <input type="text" data-mv-path="right" placeholder="或填本地路径" style="margin-top:6px;" />
+                  </div>
+                  <div style="padding:8px; border:1px solid var(--border); border-radius:6px; background:var(--bg);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                      <label class="field" style="margin:0;">背面视角 (back · 可选)</label>
+                      <button type="button" class="mini-btn" data-mv-clear="back">清除</button>
+                    </div>
+                    <input type="file" accept="image/*" data-mv-file="back" style="font-size:11.5px;" />
+                    <input type="text" data-mv-path="back" placeholder="或填本地路径" style="margin-top:6px;" />
+                  </div>
+                </div>
+              </div>
+              <div class="row-2">
+                <div>
+                  <label class="field" for="mcRes3d">网格精度 (TripoSR)</label>
+                  <select id="mcRes3d">
+                    <option value="256" selected>256（标准 · 推荐）</option>
+                    <option value="320">320（高精网格）</option>
+                  </select>
+                </div>
+                <div style="display:flex; align-items:flex-end; gap:14px; flex-wrap:wrap;">
+                  <label class="check-row" style="margin-top:0; padding-bottom:6px;">
+                    <input id="removeBg3d" type="checkbox" checked />
+                    <span>自动抠除背景 (rembg)</span>
+                  </label>
+                  <label class="check-row" style="margin-top:0; padding-bottom:6px;">
+                    <input id="enableTexture3d" type="checkbox" checked />
+                    <span>生成高清贴图 (Hunyuan3DPaint)</span>
+                  </label>
+                </div>
+              </div>
+              <div style="margin-top:4px;">
+                <button id="start3dBtn" class="btn btn-primary" type="button" style="width:100%; padding:10px 14px; font-size:13px; font-weight:600;">
+                  开始生成 3D 资产
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- 3D Viewer & Image Renderer -->
+          <section class="card" id="viewer3dCard">
+            <div class="card-title">
+              <span>3. 3D 模型预览与直接渲染出图</span>
+              <span id="viewer3dInfo" class="sub">未加载模型</span>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+              <input id="viewer3dFile" type="file" accept=".glb,.obj" style="font-size:12px; flex:1;" />
+              <select id="viewer3dBg" style="width:auto;">
+                <option value="transparent" selected>透明背景 (PNG)</option>
+                <option value="white">纯白影棚</option>
+                <option value="dark">深色质感</option>
+              </select>
+              <label style="display:inline-flex; align-items:center; gap:4px; font-size:12px; cursor:pointer;">
+                <input id="viewer3dWire" type="checkbox" />
+                <span>线框</span>
+              </label>
+            </div>
+
+            <div style="position:relative; border:1px solid var(--border); border-radius:8px; overflow:hidden; background:repeating-conic-gradient(#cbd5e1 0% 25%, #f8fafc 0% 50%) 50% / 16px 16px;">
+              <canvas id="viewer3dCanvas" width="600" height="420" style="width:100%; height:340px; display:block; cursor:grab;"></canvas>
+              <div style="position:absolute; left:8px; bottom:8px; display:flex; gap:4px; flex-wrap:wrap;">
+                <button type="button" class="mini-btn" data-cam="front">正面</button>
+                <button type="button" class="mini-btn" data-cam="left">左侧</button>
+                <button type="button" class="mini-btn" data-cam="right">右侧</button>
+                <button type="button" class="mini-btn" data-cam="back">背面</button>
+                <button type="button" class="mini-btn" data-cam="top">俯视</button>
+              </div>
+            </div>
+            <div class="sub" style="margin-top:6px;">提示：鼠标左键拖拽旋转，滚轮缩放。</div>
+
+            <div class="row-2" style="margin-top:10px;">
+              <div>
+                <label class="field" for="render3dSize">导出图片尺寸</label>
+                <select id="render3dSize">
+                  <option value="1024x1024" selected>1024 × 1024（方图）</option>
+                  <option value="1920x1080">1920 × 1080（横屏）</option>
+                  <option value="1080x1920">1080 × 1920（竖屏首帧）</option>
+                  <option value="2048x2048">2048 × 2048（超清）</option>
+                </select>
+              </div>
+              <div style="display:flex; align-items:flex-end; gap:6px;">
+                <button id="render3dPngBtn" type="button" class="btn btn-primary" style="flex:1;" disabled>渲染当前视角图 (.png)</button>
+                <button id="render3dQuadBtn" type="button" class="btn" disabled>导出 4 视角图</button>
+              </div>
+            </div>
+          </section>
+        </div><!-- /model3dPageLeft -->
+      </div>
+
+      <!-- Right -->
+      <div class="stack">
+        <!-- Balance & Estimation -->
+        <section class="card">
+          <div class="card-title">
+            <span>计算单元余额与预估</span>
+            <span id="usageSource" class="sub">尚未查询</span>
+          </div>
+          <div class="row-2">
+            <div>
+              <label class="field" for="cuBalance">当前余额 (Compute Units)</label>
+              <input id="cuBalance" type="number" step="0.01" min="0" placeholder="点击右上角刷新或手动输入" />
+            </div>
+            <div class="video-only">
+              <label class="field" for="estMinutesPerNb">单本预计耗时 (分钟/个)</label>
+              <input id="estMinutesPerNb" type="number" min="1" value="8" />
+            </div>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-box">
+              <div class="stat-label">参考速率</div>
+              <div id="estRate" class="stat-val">-- CU/hr</div>
+            </div>
+            <div class="stat-box video-only">
+              <div class="stat-label">队列预计总耗时</div>
+              <div id="estTime" class="stat-val">-- 分钟</div>
+            </div>
+            <div class="stat-box video-only">
+              <div class="stat-label">预计消耗单元</div>
+              <div id="estCost" class="stat-val">-- CU</div>
+            </div>
+            <div class="stat-box video-only">
+              <div class="stat-label">完成后预计余额</div>
+              <div id="estRemain" class="stat-val">-- CU</div>
+            </div>
+          </div>
+          <div id="usageFeedback" class="warn-text" style="display:none;"></div>
+        </section>
+
+        <!-- Actions & Live Logs -->
+        <section class="card">
+          <div class="card-title">
+            <span>执行控制与实时日志</span>
+            <span id="stepText" class="sub">等待启动</span>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+            <button id="startBtn" class="btn btn-primary video-only" type="button" style="flex:1;">开始制作（运行队列）</button>
+            <button id="stopBtn" class="btn btn-danger" type="button" style="flex:1;" disabled>停止并释放 VM</button>
+            <button id="copyLogBtn" class="btn" type="button">复制日志</button>
+          </div>
+          <div id="logBox" class="log-box">等待启动任务...</div>
+          <div id="downloadsBox" style="margin-top:10px; display:none;">
+            <div class="sub" style="margin-bottom:4px;">已保存的输出文件：</div>
+            <ul id="downloadsList" style="margin:0; padding-left:18px; font-size:12px;"></ul>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const els = {
+      gpuSelect: document.getElementById('gpuSelect'),
+      authSelect: document.getElementById('authSelect'),
+      sessionName: document.getElementById('sessionName'),
+      outputDir: document.getElementById('outputDir'),
+      autoDownloadMp4: document.getElementById('autoDownloadMp4'),
+      autoStop: document.getElementById('autoStop'),
+      clearQueueBtn: document.getElementById('clearQueueBtn'),
+      dropZone: document.getElementById('dropZone'),
+      nbFileInput: document.getElementById('nbFileInput'),
+      pickNbBtn: document.getElementById('pickNbBtn'),
+      queueMsg: document.getElementById('queueMsg'),
+      queueList: document.getElementById('queueList'),
+      refreshUsageBtn: document.getElementById('refreshUsageBtn'),
+      usageSource: document.getElementById('usageSource'),
+      cuBalance: document.getElementById('cuBalance'),
+      estMinutesPerNb: document.getElementById('estMinutesPerNb'),
+      estRate: document.getElementById('estRate'),
+      estTime: document.getElementById('estTime'),
+      estCost: document.getElementById('estCost'),
+      estRemain: document.getElementById('estRemain'),
+      usageFeedback: document.getElementById('usageFeedback'),
+      startBtn: document.getElementById('startBtn'),
+      stopBtn: document.getElementById('stopBtn'),
+      jobBadge: document.getElementById('jobBadge'),
+      stepText: document.getElementById('stepText'),
+      logBox: document.getElementById('logBox'),
+      downloadsBox: document.getElementById('downloadsBox'),
+      downloadsList: document.getElementById('downloadsList'),
+    };
+
+    const gpuRates = { CPU: 0.07, T4: 1.8, L4: 4.8, G4: 5.5, A100: 13.0, H100: 22.0 };
+    let queue = [];
+    let seq = 1;
+    let pollTimer = null;
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function updateEstimate() {
+      const gpu = els.gpuSelect.value;
+      const rate = gpuRates[gpu] ?? 4.8;
+      const activeCount = queue.filter((x) => x.enabled).length;
+      const perMin = Math.max(1, Number(els.estMinutesPerNb.value || 8));
+      const totalMin = activeCount > 0 ? activeCount * perMin : 0;
+      const estCu = (totalMin / 60) * rate;
+
+      els.estRate.textContent = `${rate.toFixed(2)} CU/hr`;
+      els.estTime.textContent = activeCount > 0 ? `约 ${totalMin} 分钟 (${activeCount}个)` : '-- 分钟';
+      els.estCost.textContent = activeCount > 0 ? `${estCu.toFixed(2)} CU` : '-- CU';
+
+      const bal = parseFloat(els.cuBalance.value);
+      if (!Number.isNaN(bal) && activeCount > 0) {
+        const rem = bal - estCu;
+        els.estRemain.textContent = `${rem.toFixed(2)} CU`;
+        els.estRemain.style.color = rem < 0 ? 'var(--danger)' : 'var(--success)';
+      } else if (!Number.isNaN(bal)) {
+        els.estRemain.textContent = `${bal.toFixed(2)} CU`;
+        els.estRemain.style.color = 'var(--fg)';
+      } else {
+        els.estRemain.textContent = '-- CU';
+        els.estRemain.style.color = 'var(--fg)';
+      }
+    }
+
+    function detectNotebookInfo(nb) {
+      const codeText = (nb.cells || [])
+        .filter((c) => c.cell_type === 'code')
+        .map((c) => (Array.isArray(c.source) ? c.source.join('') : String(c.source || '')))
+        .join('\n');
+
+      // 1. Check for Frame90 BLUEPRINT_RAW
+      const isDryRun = /\bDRY_RUN\s*=\s*True\b/.test(codeText);
+      const hasInference = !isDryRun && /(?:WanPipeline|CogVideoXPipeline|LTXPipeline|HunyuanVideoPipeline|MochiPipeline|moviepy)/i.test(codeText);
+      const bpMatch = codeText.match(/BLUEPRINT_RAW\s*=\s*(".*?")\s*\n/s);
+      if (bpMatch && !hasInference) {
+        try {
+          const bp = JSON.parse(JSON.parse(bpMatch[1]));
+          if (bp && Array.isArray(bp.shot_execution_list)) {
+            const shots = bp.shot_execution_list;
+            const totalDur = (bp.project_meta && bp.project_meta.total_duration_sec) || shots.reduce((s, x) => s + (Number(x.duration_sec) || 0), 0);
+            const promptAll = shots.map((x) => x.visual_prompt || '').join(' ');
+            const aspect = ['9:16', '16:9', '1:1', '4:3'].find((r) => promptAll.includes(r)) || '';
+            const detected = [];
+            if (aspect) detected.push(`画幅 ${aspect}`);
+            if (totalDur) detected.push(`时长 ${totalDur}s`);
+            detected.push('分镜提示词/台词');
+            return {
+              isBlueprint: true,
+              hasAspect: Boolean(aspect),
+              hasResolution: false,
+              hasDuration: Boolean(totalDur),
+              aspectVal: aspect,
+              durVal: totalDur ? `${totalDur}s` : '',
+              detectedParams: detected,
+              summary: `Frame90 施工蓝图 · ${shots.length} 镜 · 内置 ${totalDur || '?'}s${aspect ? ' · ' + aspect : ''}`,
+            };
+          }
+        } catch {}
+      }
+
+      const hasAspect = /(?:^|\b)(?:aspect_ratio)\s*=/im.test(codeText);
+      const hasResolution = /(?:^|\b)(?:width|height|resolution|size)\s*=/im.test(codeText) || /\b\d{3,4}x\d{3,4}\b/i.test(codeText);
+      const hasDuration = /(?:^|\b)(?:duration|seconds|num_frames|video_length)\s*=/im.test(codeText);
+      const found = [];
+      if (hasAspect || hasResolution) found.push('画幅/分辨率');
+      if (/(?:^|\b)(?:fps|frame_rate|framerate)\s*=/im.test(codeText)) found.push('帧率');
+      if (hasDuration) found.push('时长');
+      if (/(?:^|\b)(?:prompt|positive_prompt)\s*=/im.test(codeText)) found.push('提示词');
+      const codeCells = (nb.cells || []).filter((c) => c.cell_type === 'code').length;
+      return {
+        isBlueprint: false,
+        hasAspect,
+        hasResolution,
+        hasDuration,
+        aspectVal: '',
+        durVal: '',
+        detectedParams: found,
+        summary: `${codeCells} 个代码单元 / 共 ${(nb.cells || []).length} 个单元`,
+      };
+    }
+
+    function renderQueue() {
+      if (queue.length === 0) {
+        els.queueList.innerHTML = '<div class="sub" style="text-align:center; padding:10px 0;">队列为空，请先导入 .ipynb 文件或加入提示词</div>';
+      } else {
+        els.queueList.innerHTML = queue.map((item, idx) => `
+          <div class="q-item ${item.enabled ? '' : 'disabled'}" style="flex-direction:column; align-items:stretch; gap:6px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+              <div style="display:flex; gap:8px; align-items:flex-start; min-width:0;">
+                <input type="checkbox" ${item.enabled ? 'checked' : ''} data-act="toggle" data-id="${item.id}" style="margin-top:3px;" />
+                <div class="q-meta">
+                  <div class="q-name">#${idx + 1} ${escapeHtml(item.name)}</div>
+                  <div class="q-desc">${escapeHtml(item.summary)}</div>
+                </div>
+              </div>
+              <div class="q-actions">
+                ${item.type !== 'prompt' ? `<button class="mini-btn" type="button" data-act="exportStep0" data-id="${item.id}" title="把当前 Step 0 图片内嵌到 .ipynb 第一个单元格并下载">导出Step0笔记</button>` : ''}
+                <button class="mini-btn" type="button" data-act="up" data-id="${item.id}" ${idx === 0 ? 'disabled' : ''}>↑</button>
+                <button class="mini-btn" type="button" data-act="down" data-id="${item.id}" ${idx === queue.length - 1 ? 'disabled' : ''}>↓</button>
+                <button class="mini-btn" type="button" data-act="rm" data-id="${item.id}" style="color:var(--danger);">✕</button>
+              </div>
+            </div>
+            ${item.type === 'prompt' ? `
+              <div style="font-size:11px; color:var(--primary); padding-top:4px; border-top:1px dashed var(--border);">
+                纯提示词任务 → 使用面板模型与规格直接生成
+              </div>
+            ` : `
+              <div style="padding-top:6px; border-top:1px dashed var(--border); font-size:11.5px; display:flex; flex-direction:column; gap:4px;">
+                <div style="color:var(--muted);">
+                  勾选 = 使用面板参数注入；不勾选 = 保留笔记原有参数：
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:12px;">
+                  <label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
+                    <input type="checkbox" data-act="override" data-field="aspect" data-id="${item.id}" ${item.paramOverrides.aspect ? 'checked' : ''} />
+                    <span>画幅${item.hasAspect && item.aspectVal ? ` (笔记:${escapeHtml(item.aspectVal)})` : item.hasAspect ? ' (笔记已有)' : ' (笔记无)'}</span>
+                  </label>
+                  <label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
+                    <input type="checkbox" data-act="override" data-field="resolution" data-id="${item.id}" ${item.paramOverrides.resolution ? 'checked' : ''} />
+                    <span>分辨率${item.hasResolution ? ' (笔记已有)' : ' (笔记无)'}</span>
+                  </label>
+                  <label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
+                    <input type="checkbox" data-act="override" data-field="duration" data-id="${item.id}" ${item.paramOverrides.duration ? 'checked' : ''} />
+                    <span>时长${item.hasDuration && item.durVal ? ` (笔记:${escapeHtml(item.durVal)})` : item.hasDuration ? ' (笔记已有)' : ' (笔记无)'}</span>
+                  </label>
+                </div>
+              </div>
+            `}
+          </div>
+        `).join('');
+      }
+      updateEstimate();
+    }
+
+    async function handleFiles(fileList) {
+      const files = Array.from(fileList || []).filter((f) => f.name.toLowerCase().endsWith('.ipynb'));
+      if (files.length === 0) {
+        els.queueMsg.textContent = '未检测到 .ipynb 文件。';
+        return;
+      }
+      let ok = 0;
+      let bad = 0;
+      for (const f of files) {
+        try {
+          const text = await f.text();
+          const nb = JSON.parse(text);
+          if (!Array.isArray(nb.cells)) { bad++; continue; }
+          const info = detectNotebookInfo(nb);
+          queue.push({
+            id: seq++,
+            enabled: true,
+            name: f.name,
+            content: text,
+            isBlueprint: info.isBlueprint,
+            hasAspect: info.hasAspect,
+            hasResolution: info.hasResolution,
+            hasDuration: info.hasDuration,
+            aspectVal: info.aspectVal,
+            durVal: info.durVal,
+            detectedParams: info.detectedParams,
+            paramMode: info.detectedParams.length > 0 ? 'keep_notebook' : 'use_panel',
+            paramOverrides: {
+              aspect: !info.hasAspect,
+              resolution: !info.hasResolution,
+              duration: !info.hasDuration,
+            },
+            summary: info.summary,
+          });
+          ok++;
+        } catch {
+          bad++;
+        }
+      }
+      els.queueMsg.textContent = `已导入 ${ok} 个 .ipynb 文件${bad ? `（${bad} 个解析失败）` : ''}`;
+      // Page Tabs & Audio Studio Logic
+    let activeAudioMode = 'whisper';
+    let uploadedMediaFile = null;
+    let uploadedRefAudioFile = null;
+
+    document.getElementById('pageTabs').addEventListener('click', (e) => {
+      const tab = e.target.closest('[data-page]');
+      if (!tab) return;
+      const page = tab.dataset.page;
+      document.querySelectorAll('#pageTabs .nav-tab').forEach((b) => {
+        b.classList.toggle('active', b.dataset.page === page);
+      });
+      document.getElementById('videoPageLeft').style.display = page === 'video' ? 'flex' : 'none';
+      document.getElementById('audioPageLeft').style.display = page === 'audio' ? 'flex' : 'none';
+      document.getElementById('model3dPageLeft').style.display = page === '3d' ? 'flex' : 'none';
+      document.querySelectorAll('.video-only').forEach((el) => {
+        if (!el.dataset.origDisplay) {
+          el.dataset.origDisplay = getComputedStyle(el).display || 'block';
+        }
+        el.style.display = page === 'video' ? el.dataset.origDisplay : 'none';
+      });
+    });
+
+    // 3D Studio Logic
+    let uploaded3dImageFile = null;
+    const mvImages = { front: {}, left: {}, right: {}, back: {} };
+
+    document.getElementById('engine3dSelect').addEventListener('change', (e) => {
+      const isMv = e.target.value === 'hunyuan3d-mv';
+      document.getElementById('single3dBox').style.display = isMv ? 'none' : 'flex';
+      document.getElementById('mv3dBox').style.display = isMv ? 'flex' : 'none';
+    });
+
+    document.querySelectorAll('input[data-mv-file]').forEach((inp) => {
+      inp.addEventListener('change', (e) => {
+        const view = inp.dataset.mvFile;
+        const f = e.target.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          mvImages[view].name = f.name;
+          mvImages[view].dataUrl = reader.result;
+        };
+        reader.readAsDataURL(f);
+      });
+    });
+
+    document.getElementById('image3dInput').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        uploaded3dImageFile = { name: f.name, dataUrl: reader.result };
+        document.getElementById('image3dPreview').src = reader.result;
+        document.getElementById('image3dName').textContent = f.name;
+        document.getElementById('image3dPreviewWrap').style.display = 'flex';
+      };
+      reader.readAsDataURL(f);
+    });
+
+    document.getElementById('clearSingle3dBtn').addEventListener('click', () => {
+      uploaded3dImageFile = null;
+      document.getElementById('image3dInput').value = '';
+      document.getElementById('local3dImagePath').value = '';
+      document.getElementById('image3dPreview').src = '';
+      document.getElementById('image3dName').textContent = '';
+      document.getElementById('image3dPreviewWrap').style.display = 'none';
+    });
+
+    function clearMvView(view) {
+      mvImages[view] = {};
+      const fInp = document.querySelector(`input[data-mv-file="${view}"]`);
+      const pInp = document.querySelector(`input[data-mv-path="${view}"]`);
+      if (fInp) fInp.value = '';
+      if (pInp) pInp.value = '';
+    }
+
+    document.querySelectorAll('[data-mv-clear]').forEach((btn) => {
+      btn.addEventListener('click', () => clearMvView(btn.dataset.mvClear));
+    });
+
+    document.getElementById('clearAllMvBtn').addEventListener('click', () => {
+      ['front', 'left', 'right', 'back'].forEach(clearMvView);
+    });
+
+    document.getElementById('start3dBtn').addEventListener('click', async () => {
+      els.logBox.textContent = '正在提交 3D 资产生成任务...';
+      const multiviewImages = {};
+      ['front', 'left', 'right', 'back'].forEach((v) => {
+        const lp = document.querySelector(`input[data-mv-path="${v}"]`).value.trim();
+        multiviewImages[v] = {
+          name: mvImages[v].name || `${v}.png`,
+          dataUrl: mvImages[v].dataUrl || '',
+          localPath: lp,
+        };
+      });
+      const payload = {
+        engine: document.getElementById('engine3dSelect').value,
+        gpu: els.gpuSelect.value,
+        auth: els.authSelect.value,
+        session: els.sessionName.value.trim() || 'video-studio',
+        outputDir: els.outputDir.value.trim() || '~/Downloads',
+        autoStop: els.autoStop.checked,
+        localImagePath: document.getElementById('local3dImagePath').value.trim(),
+        imageFile: uploaded3dImageFile,
+        multiviewImages,
+        options: {
+          removeBg: document.getElementById('removeBg3d').checked,
+          enableTexture: document.getElementById('enableTexture3d').checked,
+          mcResolution: document.getElementById('mcRes3d').value,
+        },
+      };
+      const res = await fetch('/api/3d/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        alert(data.message || '启动失败');
+        return;
+      }
+      if (!pollTimer) pollTimer = setInterval(pollStatus, 1000);
+      pollStatus();
+    });
+
+
+
+    function setAudioMode(mode) {
+      activeAudioMode = mode;
+      document.querySelectorAll('[data-audio-mode]').forEach((b) => {
+        const isOn = b.dataset.audioMode === mode;
+        b.className = isOn ? 'btn btn-primary' : 'btn';
+      });
+      document.getElementById('audioMediaBox').style.display = mode === 'tts' ? 'none' : 'flex';
+      document.getElementById('whisperOpts').style.display = mode === 'whisper' ? 'flex' : 'none';
+      document.getElementById('ttsOpts').style.display = mode === 'tts' ? 'flex' : 'none';
+      document.getElementById('demucsOpts').style.display = mode === 'demucs' ? 'block' : 'none';
+    }
+
+    document.getElementById('audioPageLeft').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-audio-mode]');
+      if (btn) setAudioMode(btn.dataset.audioMode);
+    });
+
+    document.getElementById('ttsEngine').addEventListener('change', (e) => {
+      const isCosy = e.target.value === 'cosyvoice' || e.target.value === 'f5-tts';
+      document.getElementById('cosyRefBox').style.display = isCosy ? 'flex' : 'none';
+      document.getElementById('edgeVoiceWrap').style.display = isCosy ? 'none' : 'block';
+      document.getElementById('edgeRateWrap').style.display = isCosy ? 'none' : 'block';
+    });
+
+    document.getElementById('audioMediaInput').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        uploadedMediaFile = { name: f.name, dataUrl: reader.result };
+        document.getElementById('audioMediaName').textContent = `已选择: ${f.name}`;
+      };
+      reader.readAsDataURL(f);
+    });
+
+    document.getElementById('refAudioInput').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        uploadedRefAudioFile = { name: f.name, dataUrl: reader.result };
+        document.getElementById('refAudioName').textContent = `已选择: ${f.name}`;
+      };
+      reader.readAsDataURL(f);
+    });
+
+    document.getElementById('audioStartBtn').addEventListener('click', async () => {
+      els.logBox.textContent = '正在提交音频/字幕任务...';
+      const payload = {
+        mode: activeAudioMode,
+        gpu: els.gpuSelect.value,
+        auth: els.authSelect.value,
+        session: els.sessionName.value.trim() || 'video-studio',
+        outputDir: els.outputDir.value.trim() || '~/Downloads',
+        autoStop: els.autoStop.checked,
+        localMediaPath: document.getElementById('localMediaPath').value.trim(),
+        mediaFile: uploadedMediaFile,
+        localRefAudioPath: document.getElementById('localRefAudioPath').value.trim(),
+        refAudioFile: uploadedRefAudioFile,
+        options: {
+          whisperModel: document.getElementById('whisperModel').value,
+          language: document.getElementById('whisperLang').value,
+          burnSubtitles: document.getElementById('burnSubtitles').checked,
+          ttsEngine: document.getElementById('ttsEngine').value,
+          ttsVoice: document.getElementById('ttsVoice').value,
+          ttsRate: document.getElementById('ttsRate').value,
+          ttsText: document.getElementById('ttsText').value,
+          refPromptText: document.getElementById('refPromptText').value,
+        },
+      };
+      const res = await fetch('/api/audio/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        alert(data.message || '启动失败');
+        return;
+      }
+      if (!pollTimer) pollTimer = setInterval(pollStatus, 1000);
+      pollStatus();
+    });
+
+
+
+    renderQueue();
+    }
+
+    async function fetchUsage() {
+      const authBadge = document.getElementById('authBadge');
+      const loginBtn = document.getElementById('loginBtn');
+      els.usageSource.textContent = '正在查询...';
+      els.usageFeedback.style.display = 'none';
+      try {
+        const res = await fetch(`/api/usage?auth=${encodeURIComponent(els.authSelect.value)}`);
+        const data = await res.json();
+        if (data.ok && data.loggedIn) {
+          authBadge.textContent = data.email ? `已登录: ${data.email}` : '已登录';
+          authBadge.className = 'badge badge-done';
+          loginBtn.textContent = '切换/重新登录';
+          loginBtn.className = 'btn';
+        } else {
+          authBadge.textContent = '未登录';
+          authBadge.className = 'badge badge-error';
+          loginBtn.textContent = '登录 Colab';
+          loginBtn.className = 'btn btn-primary';
+        }
+
+        if (data.ok && data.balance !== null) {
+          els.cuBalance.value = data.balance.toFixed(2);
+          els.usageSource.textContent = `实时余额 (${els.authSelect.value})`;
+          if (data.rate !== null) {
+            els.usageFeedback.className = 'ok-text';
+            els.usageFeedback.textContent = `登录成功 · 当前速率: ${data.rate.toFixed(2)}/hr · 活跃实例: ${data.assignments ?? 0}`;
+            els.usageFeedback.style.display = 'block';
+          }
+        } else {
+          els.usageSource.textContent = '未获取到余额';
+          els.usageFeedback.className = 'warn-text';
+          els.usageFeedback.textContent = '提示：尚未完成 Colab 登录授权，请点击右上角「登录 Colab」，或手动输入余额。';
+          els.usageFeedback.style.display = 'block';
+        }
+      } catch (e) {
+        authBadge.textContent = '状态未知';
+        authBadge.className = 'badge badge-idle';
+        els.usageSource.textContent = '查询失败';
+      }
+      updateEstimate();
+    }
+
+    async function pollStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const st = await res.json();
+        const badgeMap = {
+          idle: ['空闲', 'badge badge-idle'],
+          running: [`运行中 (${st.completedCount}/${st.totalCount})`, 'badge badge-running'],
+          done: ['已完成', 'badge badge-done'],
+          error: ['出错', 'badge badge-error'],
+          stopped: ['已停止', 'badge badge-idle'],
+        };
+        const [label, cls] = badgeMap[st.status] || ['未知', 'badge badge-idle'];
+        els.jobBadge.textContent = label;
+        els.jobBadge.className = cls;
+        els.stepText.textContent = st.currentStep || '等待启动';
+
+        const isRunning = st.status === 'running';
+        els.startBtn.disabled = isRunning;
+        const audioStartBtn = document.getElementById('audioStartBtn');
+        if (audioStartBtn) audioStartBtn.disabled = isRunning;
+        const start3dBtn = document.getElementById('start3dBtn');
+        if (start3dBtn) start3dBtn.disabled = isRunning;
+        els.stopBtn.disabled = !isRunning;
+
+        if (st.logs && st.logs.length > 0) {
+          const atBottom = els.logBox.scrollHeight - els.logBox.scrollTop <= els.logBox.clientHeight + 40;
+          els.logBox.textContent = st.logs.join('\n');
+          if (atBottom) els.logBox.scrollTop = els.logBox.scrollHeight;
+        }
+
+        if (st.downloadedFiles && st.downloadedFiles.length > 0) {
+          els.downloadsBox.style.display = 'block';
+          els.downloadsList.innerHTML = st.downloadedFiles.map((p) => {
+            const is3d = /\.(glb|obj)$/i.test(p);
+            const btn = is3d
+              ? ` <button type="button" class="mini-btn" onclick="openDownloaded3d(${JSON.stringify(p).replace(/"/g, '&quot;')})">打开 3D 渲染</button>`
+              : '';
+            return `<li><code>${escapeHtml(p)}</code>${btn}</li>`;
+          }).join('');
+        } else {
+          els.downloadsBox.style.display = 'none';
+        }
+
+        if (!isRunning && pollTimer) {
+          clearInterval(pollTimer);
+          pollTimer = null;
+          fetchUsage();
+        }
+      } catch {}
+    }
+
+    async function startJob() {
+      const active = queue.filter((x) => x.enabled);
+      const promptText = document.getElementById('promptInput').value.trim();
+      if (active.length === 0 && !promptText) {
+        alert('请先导入至少一个 .ipynb 文件，或在上方填写「提示词」直接生成！');
+        return;
+      }
+      els.logBox.textContent = '正在提交排队任务...';
+      const payload = {
+        gpu: els.gpuSelect.value,
+        auth: els.authSelect.value,
+        model: document.getElementById('modelSelect').value,
+        session: els.sessionName.value.trim() || 'video-studio',
+        outputDir: els.outputDir.value.trim() || '~/Downloads',
+        chainLastFrame: document.getElementById('chainLastFrame').checked,
+        autoMerge: document.getElementById('autoMerge').checked,
+        autoDownloadMp4: els.autoDownloadMp4.checked,
+        autoStop: els.autoStop.checked,
+        params: {
+          aspect: document.getElementById('aspectSelect').value,
+          resolution: document.getElementById('resSelect').value,
+          fps: document.getElementById('fpsSelect').value,
+          duration: document.getElementById('durationInput').value || '5',
+          seed: document.getElementById('seedInput').value.trim(),
+          prompt: promptText,
+          negPrompt: document.getElementById('negPromptInput').value.trim(),
+        },
+        notebooks: active.map((x) => (
+          x.type === 'prompt'
+            ? { type: 'prompt', name: x.name, prompt: x.prompt }
+            : { name: x.name, content: x.content, paramMode: x.paramMode, paramOverrides: x.paramOverrides }
+        )),
+        step0Images: step0Images.map((img) => ({ name: img.name, dataUrl: img.dataUrl })),
+      };
+      const res = await fetch('/api/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        alert(data.message || '启动失败');
+        return;
+      }
+      if (!pollTimer) pollTimer = setInterval(pollStatus, 1000);
+      pollStatus();
+    }
+
+    async function stopJob() {
+      els.stopBtn.disabled = true;
+      await fetch('/api/stop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      pollStatus();
+    }
+
+    // Step 0 Images state & handlers
+    let step0Images = [];
+    let imgSeq = 1;
+    const imgDropZone = document.getElementById('imgDropZone');
+    const imgFileInput = document.getElementById('imgFileInput');
+    const imgListEl = document.getElementById('imgList');
+
+    function renderStep0Images() {
+      if (step0Images.length === 0) {
+        imgListEl.innerHTML = '';
+        return;
+      }
+      imgListEl.innerHTML = step0Images.map((img) => `
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 8px; border:1px solid var(--border); border-radius:6px; background:var(--bg);">
+          <div style="display:flex; align-items:center; gap:8px; min-width:0; flex:1;">
+            <img src="${img.dataUrl}" alt="" style="width:36px; height:36px; object-fit:cover; border-radius:4px; border:1px solid var(--border); flex-shrink:0;" />
+            <div style="min-width:0; flex:1;">
+              <input type="text" value="${escapeHtml(img.name)}" data-img-rename="${img.id}" style="padding:3px 6px; font-size:11.5px; font-family:monospace;" />
+              <div class="sub" style="font-size:10.5px;">Colab 路径: outputs/assets/${escapeHtml(img.name)}</div>
+            </div>
+          </div>
+          <button class="mini-btn" type="button" data-img-rm="${img.id}" style="color:var(--danger);">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function handleImageFiles(files) {
+      Array.from(files || []).filter((f) => f.type.startsWith('image/')).forEach((f) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          step0Images.push({ id: imgSeq++, name: f.name, dataUrl: reader.result });
+          renderStep0Images();
+        };
+        reader.readAsDataURL(f);
+      });
+    }
+
+    document.getElementById('pickImgBtn').addEventListener('click', () => imgFileInput.click());
+    imgFileInput.addEventListener('change', (e) => { handleImageFiles(e.target.files); e.target.value = ''; });
+    document.getElementById('clearImgsBtn').addEventListener('click', () => { step0Images = []; renderStep0Images(); });
+    imgDropZone.addEventListener('dragover', (e) => { e.preventDefault(); imgDropZone.classList.add('active'); });
+    imgDropZone.addEventListener('dragleave', () => imgDropZone.classList.remove('active'));
+    imgDropZone.addEventListener('drop', (e) => { e.preventDefault(); imgDropZone.classList.remove('active'); handleImageFiles(e.dataTransfer.files); });
+
+    imgListEl.addEventListener('input', (e) => {
+      const inp = e.target.closest('input[data-img-rename]');
+      if (!inp) return;
+      const id = Number(inp.dataset.imgRename);
+      const item = step0Images.find((x) => x.id === id);
+      if (item) {
+        item.name = inp.value.trim() || 'ref.png';
+      }
+    });
+    imgListEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-img-rm]');
+      if (!btn) return;
+      const id = Number(btn.dataset.imgRm);
+      step0Images = step0Images.filter((x) => x.id !== id);
+      renderStep0Images();
+    });
+
+    function exportNotebookWithStep0(item) {
+      if (step0Images.length === 0) {
+        alert('请先在上方「Step 0. 参考图片」区域添加至少一张图片！');
+        return;
+      }
+      try {
+        const nb = JSON.parse(item.content);
+        const lines = [
+          '# Step 0: 自动写入本地参考图片到 outputs/assets/\n',
+          'import base64, os\n',
+          'os.makedirs("outputs/assets", exist_ok=True)\n',
+        ];
+        step0Images.forEach((img) => {
+          const b64 = (img.dataUrl.split(',')[1] || '');
+          lines.push(`with open(${JSON.stringify('outputs/assets/' + img.name)}, "wb") as _f:\n`);
+          lines.push(`    _f.write(base64.b64decode(${JSON.stringify(b64)}))\n`);
+          lines.push(`print("[Step 0] Saved:", ${JSON.stringify('outputs/assets/' + img.name)})\n`);
+        });
+        const step0Cell = {
+          cell_type: 'code',
+          execution_count: null,
+          metadata: { id: 'frame90-step0-images' },
+          outputs: [],
+          source: lines,
+        };
+        nb.cells = Array.isArray(nb.cells) ? [step0Cell, ...nb.cells] : [step0Cell];
+        const blob = new Blob([JSON.stringify(nb, null, 2)], { type: 'application/x-ipynb+json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = item.name.replace(/\.ipynb$/i, '') + '_with_step0.ipynb';
+        a.click();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        alert('导出失败: ' + err);
+      }
+    }
+
+    els.pickNbBtn.addEventListener('click', () => els.nbFileInput.click());
+    els.nbFileInput.addEventListener('change', (e) => { handleFiles(e.target.files); e.target.value = ''; });
+    els.dropZone.addEventListener('dragover', (e) => { e.preventDefault(); els.dropZone.classList.add('active'); });
+    els.dropZone.addEventListener('dragleave', () => els.dropZone.classList.remove('active'));
+    els.dropZone.addEventListener('drop', (e) => { e.preventDefault(); els.dropZone.classList.remove('active'); handleFiles(e.dataTransfer.files); });
+
+    document.getElementById('addPromptBtn').addEventListener('click', () => {
+      const promptText = document.getElementById('promptInput').value.trim();
+      if (!promptText) {
+        alert('请先在上方填写提示词！');
+        return;
+      }
+      const res = document.getElementById('resSelect').value;
+      const aspect = document.getElementById('aspectSelect').value;
+      const dur = document.getElementById('durationInput').value || '5';
+      const model = document.getElementById('modelSelect').value;
+      queue.push({
+        id: seq++,
+        enabled: true,
+        type: 'prompt',
+        name: promptText.slice(0, 22) + (promptText.length > 22 ? '...' : ''),
+        prompt: promptText,
+        detectedParams: [],
+        paramMode: 'use_panel',
+        summary: `${model} · ${aspect} · ${res} · ${dur}s`,
+      });
+      els.queueMsg.textContent = '已将当前提示词加入排队队列。';
+      // Page Tabs & Audio Studio Logic
+    let activeAudioMode = 'whisper';
+    let uploadedMediaFile = null;
+    let uploadedRefAudioFile = null;
+
+    document.getElementById('pageTabs').addEventListener('click', (e) => {
+      const tab = e.target.closest('[data-page]');
+      if (!tab) return;
+      const page = tab.dataset.page;
+      document.querySelectorAll('#pageTabs .nav-tab').forEach((b) => {
+        b.classList.toggle('active', b.dataset.page === page);
+      });
+      document.getElementById('videoPageLeft').style.display = page === 'video' ? 'flex' : 'none';
+      document.getElementById('audioPageLeft').style.display = page === 'audio' ? 'flex' : 'none';
+      document.getElementById('model3dPageLeft').style.display = page === '3d' ? 'flex' : 'none';
+      document.querySelectorAll('.video-only').forEach((el) => {
+        if (!el.dataset.origDisplay) {
+          el.dataset.origDisplay = getComputedStyle(el).display || 'block';
+        }
+        el.style.display = page === 'video' ? el.dataset.origDisplay : 'none';
+      });
+    });
+
+    // 3D Studio Logic
+    let uploaded3dImageFile = null;
+    const mvImages = { front: {}, left: {}, right: {}, back: {} };
+
+    document.getElementById('engine3dSelect').addEventListener('change', (e) => {
+      const isMv = e.target.value === 'hunyuan3d-mv';
+      document.getElementById('single3dBox').style.display = isMv ? 'none' : 'flex';
+      document.getElementById('mv3dBox').style.display = isMv ? 'flex' : 'none';
+    });
+
+    document.querySelectorAll('input[data-mv-file]').forEach((inp) => {
+      inp.addEventListener('change', (e) => {
+        const view = inp.dataset.mvFile;
+        const f = e.target.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          mvImages[view].name = f.name;
+          mvImages[view].dataUrl = reader.result;
+        };
+        reader.readAsDataURL(f);
+      });
+    });
+
+    document.getElementById('image3dInput').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        uploaded3dImageFile = { name: f.name, dataUrl: reader.result };
+        document.getElementById('image3dPreview').src = reader.result;
+        document.getElementById('image3dName').textContent = f.name;
+        document.getElementById('image3dPreviewWrap').style.display = 'flex';
+      };
+      reader.readAsDataURL(f);
+    });
+
+    document.getElementById('clearSingle3dBtn').addEventListener('click', () => {
+      uploaded3dImageFile = null;
+      document.getElementById('image3dInput').value = '';
+      document.getElementById('local3dImagePath').value = '';
+      document.getElementById('image3dPreview').src = '';
+      document.getElementById('image3dName').textContent = '';
+      document.getElementById('image3dPreviewWrap').style.display = 'none';
+    });
+
+    function clearMvView(view) {
+      mvImages[view] = {};
+      const fInp = document.querySelector(`input[data-mv-file="${view}"]`);
+      const pInp = document.querySelector(`input[data-mv-path="${view}"]`);
+      if (fInp) fInp.value = '';
+      if (pInp) pInp.value = '';
+    }
+
+    document.querySelectorAll('[data-mv-clear]').forEach((btn) => {
+      btn.addEventListener('click', () => clearMvView(btn.dataset.mvClear));
+    });
+
+    document.getElementById('clearAllMvBtn').addEventListener('click', () => {
+      ['front', 'left', 'right', 'back'].forEach(clearMvView);
+    });
+
+    document.getElementById('start3dBtn').addEventListener('click', async () => {
+      els.logBox.textContent = '正在提交 3D 资产生成任务...';
+      const multiviewImages = {};
+      ['front', 'left', 'right', 'back'].forEach((v) => {
+        const lp = document.querySelector(`input[data-mv-path="${v}"]`).value.trim();
+        multiviewImages[v] = {
+          name: mvImages[v].name || `${v}.png`,
+          dataUrl: mvImages[v].dataUrl || '',
+          localPath: lp,
+        };
+      });
+      const payload = {
+        engine: document.getElementById('engine3dSelect').value,
+        gpu: els.gpuSelect.value,
+        auth: els.authSelect.value,
+        session: els.sessionName.value.trim() || 'video-studio',
+        outputDir: els.outputDir.value.trim() || '~/Downloads',
+        autoStop: els.autoStop.checked,
+        localImagePath: document.getElementById('local3dImagePath').value.trim(),
+        imageFile: uploaded3dImageFile,
+        multiviewImages,
+        options: {
+          removeBg: document.getElementById('removeBg3d').checked,
+          enableTexture: document.getElementById('enableTexture3d').checked,
+          mcResolution: document.getElementById('mcRes3d').value,
+        },
+      };
+      const res = await fetch('/api/3d/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        alert(data.message || '启动失败');
+        return;
+      }
+      if (!pollTimer) pollTimer = setInterval(pollStatus, 1000);
+      pollStatus();
+    });
+
+
+
+    function setAudioMode(mode) {
+      activeAudioMode = mode;
+      document.querySelectorAll('[data-audio-mode]').forEach((b) => {
+        const isOn = b.dataset.audioMode === mode;
+        b.className = isOn ? 'btn btn-primary' : 'btn';
+      });
+      document.getElementById('audioMediaBox').style.display = mode === 'tts' ? 'none' : 'flex';
+      document.getElementById('whisperOpts').style.display = mode === 'whisper' ? 'flex' : 'none';
+      document.getElementById('ttsOpts').style.display = mode === 'tts' ? 'flex' : 'none';
+      document.getElementById('demucsOpts').style.display = mode === 'demucs' ? 'block' : 'none';
+    }
+
+    document.getElementById('audioPageLeft').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-audio-mode]');
+      if (btn) setAudioMode(btn.dataset.audioMode);
+    });
+
+    document.getElementById('ttsEngine').addEventListener('change', (e) => {
+      const isCosy = e.target.value === 'cosyvoice' || e.target.value === 'f5-tts';
+      document.getElementById('cosyRefBox').style.display = isCosy ? 'flex' : 'none';
+      document.getElementById('edgeVoiceWrap').style.display = isCosy ? 'none' : 'block';
+      document.getElementById('edgeRateWrap').style.display = isCosy ? 'none' : 'block';
+    });
+
+    document.getElementById('audioMediaInput').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        uploadedMediaFile = { name: f.name, dataUrl: reader.result };
+        document.getElementById('audioMediaName').textContent = `已选择: ${f.name}`;
+      };
+      reader.readAsDataURL(f);
+    });
+
+    document.getElementById('refAudioInput').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        uploadedRefAudioFile = { name: f.name, dataUrl: reader.result };
+        document.getElementById('refAudioName').textContent = `已选择: ${f.name}`;
+      };
+      reader.readAsDataURL(f);
+    });
+
+    document.getElementById('audioStartBtn').addEventListener('click', async () => {
+      els.logBox.textContent = '正在提交音频/字幕任务...';
+      const payload = {
+        mode: activeAudioMode,
+        gpu: els.gpuSelect.value,
+        auth: els.authSelect.value,
+        session: els.sessionName.value.trim() || 'video-studio',
+        outputDir: els.outputDir.value.trim() || '~/Downloads',
+        autoStop: els.autoStop.checked,
+        localMediaPath: document.getElementById('localMediaPath').value.trim(),
+        mediaFile: uploadedMediaFile,
+        localRefAudioPath: document.getElementById('localRefAudioPath').value.trim(),
+        refAudioFile: uploadedRefAudioFile,
+        options: {
+          whisperModel: document.getElementById('whisperModel').value,
+          language: document.getElementById('whisperLang').value,
+          burnSubtitles: document.getElementById('burnSubtitles').checked,
+          ttsEngine: document.getElementById('ttsEngine').value,
+          ttsVoice: document.getElementById('ttsVoice').value,
+          ttsRate: document.getElementById('ttsRate').value,
+          ttsText: document.getElementById('ttsText').value,
+          refPromptText: document.getElementById('refPromptText').value,
+        },
+      };
+      const res = await fetch('/api/audio/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        alert(data.message || '启动失败');
+        return;
+      }
+      if (!pollTimer) pollTimer = setInterval(pollStatus, 1000);
+      pollStatus();
+    });
+
+
+
+    renderQueue();
+    });
+
+    els.clearQueueBtn.addEventListener('click', () => { queue = []; renderQueue(); });
+    els.queueList.addEventListener('change', (e) => {
+      const cb = e.target.closest('input[data-act="override"]');
+      if (!cb) return;
+      const id = Number(cb.dataset.id);
+      const field = cb.dataset.field;
+      const item = queue.find((x) => x.id === id);
+      if (item && item.paramOverrides && field) {
+        item.paramOverrides[field] = cb.checked;
+      }
+    });
+
+    els.queueList.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-act]');
+      if (!btn || btn.tagName === 'SELECT') return;
+      const act = btn.dataset.act;
+      if (act === 'paramMode' || act === 'override') return;
+      const id = Number(btn.dataset.id);
+      const i = queue.findIndex((x) => x.id === id);
+      if (i === -1) return;
+      if (act === 'exportStep0') {
+        exportNotebookWithStep0(queue[i]);
+        return;
+      }
+      if (act === 'toggle') queue[i].enabled = btn.checked;
+      else if (act === 'up' && i > 0) [queue[i - 1], queue[i]] = [queue[i], queue[i - 1]];
+      else if (act === 'down' && i < queue.length - 1) [queue[i], queue[i + 1]] = [queue[i + 1], queue[i]];
+      else if (act === 'rm') queue.splice(i, 1);
+      // Page Tabs & Audio Studio Logic
+    let activeAudioMode = 'whisper';
+    let uploadedMediaFile = null;
+    let uploadedRefAudioFile = null;
+
+    document.getElementById('pageTabs').addEventListener('click', (e) => {
+      const tab = e.target.closest('[data-page]');
+      if (!tab) return;
+      const page = tab.dataset.page;
+      document.querySelectorAll('#pageTabs .nav-tab').forEach((b) => {
+        b.classList.toggle('active', b.dataset.page === page);
+      });
+      document.getElementById('videoPageLeft').style.display = page === 'video' ? 'flex' : 'none';
+      document.getElementById('audioPageLeft').style.display = page === 'audio' ? 'flex' : 'none';
+      document.getElementById('model3dPageLeft').style.display = page === '3d' ? 'flex' : 'none';
+      document.querySelectorAll('.video-only').forEach((el) => {
+        if (!el.dataset.origDisplay) {
+          el.dataset.origDisplay = getComputedStyle(el).display || 'block';
+        }
+        el.style.display = page === 'video' ? el.dataset.origDisplay : 'none';
+      });
+    });
+
+    // 3D Studio Logic
+    let uploaded3dImageFile = null;
+    const mvImages = { front: {}, left: {}, right: {}, back: {} };
+
+    document.getElementById('engine3dSelect').addEventListener('change', (e) => {
+      const isMv = e.target.value === 'hunyuan3d-mv';
+      document.getElementById('single3dBox').style.display = isMv ? 'none' : 'flex';
+      document.getElementById('mv3dBox').style.display = isMv ? 'flex' : 'none';
+    });
+
+    document.querySelectorAll('input[data-mv-file]').forEach((inp) => {
+      inp.addEventListener('change', (e) => {
+        const view = inp.dataset.mvFile;
+        const f = e.target.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          mvImages[view].name = f.name;
+          mvImages[view].dataUrl = reader.result;
+        };
+        reader.readAsDataURL(f);
+      });
+    });
+
+    document.getElementById('image3dInput').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        uploaded3dImageFile = { name: f.name, dataUrl: reader.result };
+        document.getElementById('image3dPreview').src = reader.result;
+        document.getElementById('image3dName').textContent = f.name;
+        document.getElementById('image3dPreviewWrap').style.display = 'flex';
+      };
+      reader.readAsDataURL(f);
+    });
+
+    document.getElementById('clearSingle3dBtn').addEventListener('click', () => {
+      uploaded3dImageFile = null;
+      document.getElementById('image3dInput').value = '';
+      document.getElementById('local3dImagePath').value = '';
+      document.getElementById('image3dPreview').src = '';
+      document.getElementById('image3dName').textContent = '';
+      document.getElementById('image3dPreviewWrap').style.display = 'none';
+    });
+
+    function clearMvView(view) {
+      mvImages[view] = {};
+      const fInp = document.querySelector(`input[data-mv-file="${view}"]`);
+      const pInp = document.querySelector(`input[data-mv-path="${view}"]`);
+      if (fInp) fInp.value = '';
+      if (pInp) pInp.value = '';
+    }
+
+    document.querySelectorAll('[data-mv-clear]').forEach((btn) => {
+      btn.addEventListener('click', () => clearMvView(btn.dataset.mvClear));
+    });
+
+    document.getElementById('clearAllMvBtn').addEventListener('click', () => {
+      ['front', 'left', 'right', 'back'].forEach(clearMvView);
+    });
+
+    document.getElementById('start3dBtn').addEventListener('click', async () => {
+      els.logBox.textContent = '正在提交 3D 资产生成任务...';
+      const multiviewImages = {};
+      ['front', 'left', 'right', 'back'].forEach((v) => {
+        const lp = document.querySelector(`input[data-mv-path="${v}"]`).value.trim();
+        multiviewImages[v] = {
+          name: mvImages[v].name || `${v}.png`,
+          dataUrl: mvImages[v].dataUrl || '',
+          localPath: lp,
+        };
+      });
+      const payload = {
+        engine: document.getElementById('engine3dSelect').value,
+        gpu: els.gpuSelect.value,
+        auth: els.authSelect.value,
+        session: els.sessionName.value.trim() || 'video-studio',
+        outputDir: els.outputDir.value.trim() || '~/Downloads',
+        autoStop: els.autoStop.checked,
+        localImagePath: document.getElementById('local3dImagePath').value.trim(),
+        imageFile: uploaded3dImageFile,
+        multiviewImages,
+        options: {
+          removeBg: document.getElementById('removeBg3d').checked,
+          enableTexture: document.getElementById('enableTexture3d').checked,
+          mcResolution: document.getElementById('mcRes3d').value,
+        },
+      };
+      const res = await fetch('/api/3d/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        alert(data.message || '启动失败');
+        return;
+      }
+      if (!pollTimer) pollTimer = setInterval(pollStatus, 1000);
+      pollStatus();
+    });
+
+
+
+    function setAudioMode(mode) {
+      activeAudioMode = mode;
+      document.querySelectorAll('[data-audio-mode]').forEach((b) => {
+        const isOn = b.dataset.audioMode === mode;
+        b.className = isOn ? 'btn btn-primary' : 'btn';
+      });
+      document.getElementById('audioMediaBox').style.display = mode === 'tts' ? 'none' : 'flex';
+      document.getElementById('whisperOpts').style.display = mode === 'whisper' ? 'flex' : 'none';
+      document.getElementById('ttsOpts').style.display = mode === 'tts' ? 'flex' : 'none';
+      document.getElementById('demucsOpts').style.display = mode === 'demucs' ? 'block' : 'none';
+    }
+
+    document.getElementById('audioPageLeft').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-audio-mode]');
+      if (btn) setAudioMode(btn.dataset.audioMode);
+    });
+
+    document.getElementById('ttsEngine').addEventListener('change', (e) => {
+      const isCosy = e.target.value === 'cosyvoice' || e.target.value === 'f5-tts';
+      document.getElementById('cosyRefBox').style.display = isCosy ? 'flex' : 'none';
+      document.getElementById('edgeVoiceWrap').style.display = isCosy ? 'none' : 'block';
+      document.getElementById('edgeRateWrap').style.display = isCosy ? 'none' : 'block';
+    });
+
+    document.getElementById('audioMediaInput').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        uploadedMediaFile = { name: f.name, dataUrl: reader.result };
+        document.getElementById('audioMediaName').textContent = `已选择: ${f.name}`;
+      };
+      reader.readAsDataURL(f);
+    });
+
+    document.getElementById('refAudioInput').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        uploadedRefAudioFile = { name: f.name, dataUrl: reader.result };
+        document.getElementById('refAudioName').textContent = `已选择: ${f.name}`;
+      };
+      reader.readAsDataURL(f);
+    });
+
+    document.getElementById('audioStartBtn').addEventListener('click', async () => {
+      els.logBox.textContent = '正在提交音频/字幕任务...';
+      const payload = {
+        mode: activeAudioMode,
+        gpu: els.gpuSelect.value,
+        auth: els.authSelect.value,
+        session: els.sessionName.value.trim() || 'video-studio',
+        outputDir: els.outputDir.value.trim() || '~/Downloads',
+        autoStop: els.autoStop.checked,
+        localMediaPath: document.getElementById('localMediaPath').value.trim(),
+        mediaFile: uploadedMediaFile,
+        localRefAudioPath: document.getElementById('localRefAudioPath').value.trim(),
+        refAudioFile: uploadedRefAudioFile,
+        options: {
+          whisperModel: document.getElementById('whisperModel').value,
+          language: document.getElementById('whisperLang').value,
+          burnSubtitles: document.getElementById('burnSubtitles').checked,
+          ttsEngine: document.getElementById('ttsEngine').value,
+          ttsVoice: document.getElementById('ttsVoice').value,
+          ttsRate: document.getElementById('ttsRate').value,
+          ttsText: document.getElementById('ttsText').value,
+          refPromptText: document.getElementById('refPromptText').value,
+        },
+      };
+      const res = await fetch('/api/audio/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        alert(data.message || '启动失败');
+        return;
+      }
+      if (!pollTimer) pollTimer = setInterval(pollStatus, 1000);
+      pollStatus();
+    });
+
+
+
+    renderQueue();
+    });
+
+    const sizeMap = {
+      '16:9_480p': '854 × 480', '16:9_720p': '1280 × 720', '16:9_1080p': '1920 × 1080',
+      '9:16_480p': '480 × 854', '9:16_720p': '720 × 1280', '9:16_1080p': '1080 × 1920',
+      '1:1_480p': '480 × 480', '1:1_720p': '720 × 720', '1:1_1080p': '1080 × 1080',
+      '4:3_480p': '640 × 480', '4:3_720p': '960 × 720', '4:3_1080p': '1440 × 1080',
+    };
+    const MODEL_CONSTRAINTS = {
+      'CogVideoX-2B': { aspects: ['16:9'], res: ['480p'], fixedPx: '720 × 480', hint: '限制：CogVideoX-2B 仅支持横屏 480p（实际输出 720×480）' },
+      'CogVideoX-5B': { aspects: ['16:9'], res: ['480p'], fixedPx: '720 × 480', hint: '限制：CogVideoX-5B 仅支持横屏 480p（实际输出 720×480）' },
+      'CogVideoX-5B-I2V': { aspects: ['16:9'], res: ['480p'], fixedPx: '720 × 480', hint: '限制：CogVideoX-5B-I2V 仅支持横屏 480p（实际输出 720×480）；竖屏请改选 LTX-Video' },
+      'Wan2.1-T2V-1.3B': { aspects: ['16:9', '9:16', '1:1', '4:3'], res: ['480p'], hint: '限制：Wan2.1-1.3B 仅支持 480p（支持横/竖屏）' },
+      'Wan2.1-T2V-14B': { aspects: ['16:9', '9:16', '1:1', '4:3'], res: ['480p', '720p'], hint: '限制：Wan2.1-14B 支持 480p / 720p（不支持 1080p，需 A100）' },
+      'Wan2.1-I2V-14B': { aspects: ['16:9', '9:16', '1:1', '4:3'], res: ['480p', '720p'], hint: '限制：Wan2.1-I2V-14B 支持 480p / 720p（不支持 1080p，需 A100）' },
+      'LTX-Video': { aspects: ['16:9', '9:16', '1:1', '4:3'], res: ['480p', '720p'], hint: '支持横/竖屏 480p / 720p（不支持 1080p，L4 推荐 480p）' },
+      'HunyuanVideo': { aspects: ['16:9', '9:16', '1:1', '4:3'], res: ['480p', '720p'], hint: '支持 480p / 720p（不支持 1080p，需 A100）' },
+      'Mochi-1': { aspects: ['16:9', '9:16', '1:1', '4:3'], res: ['480p', '720p'], hint: '支持 480p / 720p（不支持 1080p，需 A100）' },
+      'edge-tts-preview': { aspects: ['16:9', '9:16', '1:1', '4:3'], res: ['480p', '720p', '1080p'], hint: '预览片无分辨率限制（支持 480p / 720p / 1080p）' },
+    };
+
+    function applyModelConstraints() {
+      const modelEl = document.getElementById('modelSelect');
+      const aspectEl = document.getElementById('aspectSelect');
+      const resEl = document.getElementById('resSelect');
+      const hintEl = document.getElementById('modelConstraintHint');
+      const rule = MODEL_CONSTRAINTS[modelEl.value] || { aspects: ['16:9', '9:16', '1:1', '4:3'], res: ['480p', '720p', '1080p'], hint: '' };
+
+      Array.from(aspectEl.options).forEach((opt) => {
+        opt.disabled = !rule.aspects.includes(opt.value);
+      });
+      if (!rule.aspects.includes(aspectEl.value)) {
+        aspectEl.value = rule.aspects[0];
+      }
+
+      Array.from(resEl.options).forEach((opt) => {
+        opt.disabled = !rule.res.includes(opt.value);
+      });
+      if (!rule.res.includes(resEl.value)) {
+        resEl.value = rule.res[rule.res.length - 1];
+      }
+
+      if (hintEl) hintEl.textContent = rule.hint || '';
+      updatePixelPreview();
+    }
+
+    function updatePixelPreview() {
+      const modelVal = document.getElementById('modelSelect').value;
+      const rule = MODEL_CONSTRAINTS[modelVal];
+      if (rule && rule.fixedPx) {
+        document.getElementById('pixelPreview').textContent = rule.fixedPx;
+        return;
+      }
+      const key = `${document.getElementById('aspectSelect').value}_${document.getElementById('resSelect').value}`;
+      document.getElementById('pixelPreview').textContent = sizeMap[key] || '1280 × 720';
+    }
+    document.getElementById('modelSelect').addEventListener('change', applyModelConstraints);
+    document.getElementById('aspectSelect').addEventListener('change', updatePixelPreview);
+    document.getElementById('resSelect').addEventListener('change', updatePixelPreview);
+    applyModelConstraints();
+
+    [els.gpuSelect, els.cuBalance, els.estMinutesPerNb].forEach((el) => el.addEventListener('input', updateEstimate));
+    els.authSelect.addEventListener('change', fetchUsage);
+    els.refreshUsageBtn.addEventListener('click', fetchUsage);
+    els.startBtn.addEventListener('click', startJob);
+    els.stopBtn.addEventListener('click', stopJob);
+
+    document.getElementById('copyLogBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('copyLogBtn');
+      const text = els.logBox.textContent || '';
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      if (ok) {
+        btn.textContent = '已复制 ✓';
+        setTimeout(() => { btn.textContent = '复制日志'; }, 2000);
+      }
+    });
+
+    const loginEls = {
+      btn: document.getElementById('loginBtn'),
+      modal: document.getElementById('loginModal'),
+      close: document.getElementById('closeLoginBtn'),
+      stepMsg: document.getElementById('loginStepMsg'),
+      codeBox: document.getElementById('oauthCodeBox'),
+      urlLink: document.getElementById('authUrlLink'),
+      codeInput: document.getElementById('authCodeInput'),
+      submitBtn: document.getElementById('submitCodeBtn'),
+      errMsg: document.getElementById('loginErrMsg'),
+    };
+
+    function openLoginModal() {
+      loginEls.modal.style.display = 'flex';
+      loginEls.errMsg.style.display = 'none';
+      loginEls.codeBox.style.display = 'none';
+      loginEls.codeInput.value = '';
+      loginEls.stepMsg.textContent = '正在获取 Google 授权链接...';
+    }
+
+    loginEls.close.addEventListener('click', () => {
+      loginEls.modal.style.display = 'none';
+    });
+
+    loginEls.btn.addEventListener('click', async () => {
+      openLoginModal();
+      try {
+        const res = await fetch('/api/login/start', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ auth: els.authSelect.value }),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          loginEls.stepMsg.textContent = '启动登录失败：';
+          loginEls.errMsg.textContent = data.error || '未知错误';
+          loginEls.errMsg.style.display = 'block';
+          return;
+        }
+        if (data.mode === 'already_logged_in') {
+          loginEls.modal.style.display = 'none';
+          await fetchUsage();
+          return;
+        }
+        if (data.mode === 'adc_browser') {
+          loginEls.stepMsg.textContent = data.message;
+          return;
+        }
+        if (data.mode === 'oauth2_code' && data.authUrl) {
+          loginEls.stepMsg.textContent = '请在打开的 Google 页面中同意授权，然后把页面显示的授权码粘贴到下方：';
+          loginEls.urlLink.href = data.authUrl;
+          loginEls.codeBox.style.display = 'flex';
+        }
+      } catch (err) {
+        loginEls.stepMsg.textContent = '请求失败：';
+        loginEls.errMsg.textContent = String(err);
+        loginEls.errMsg.style.display = 'block';
+      }
+    });
+
+    loginEls.submitBtn.addEventListener('click', async () => {
+      const code = loginEls.codeInput.value.trim();
+      if (!code) {
+        loginEls.errMsg.textContent = '请先粘贴授权码';
+        loginEls.errMsg.style.display = 'block';
+        return;
+      }
+      loginEls.submitBtn.disabled = true;
+      loginEls.errMsg.style.display = 'none';
+      try {
+        const res = await fetch('/api/login/code', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code }),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          loginEls.errMsg.textContent = data.error || '授权码验证失败';
+          loginEls.errMsg.style.display = 'block';
+          return;
+        }
+        loginEls.modal.style.display = 'none';
+        await fetchUsage();
+      } catch (err) {
+        loginEls.errMsg.textContent = String(err);
+        loginEls.errMsg.style.display = 'block';
+      } finally {
+        loginEls.submitBtn.disabled = false;
+      }
+    });
+
+    // Page Tabs & Audio Studio Logic
+    let activeAudioMode = 'whisper';
+    let uploadedMediaFile = null;
+    let uploadedRefAudioFile = null;
+
+    document.getElementById('pageTabs').addEventListener('click', (e) => {
+      const tab = e.target.closest('[data-page]');
+      if (!tab) return;
+      const page = tab.dataset.page;
+      document.querySelectorAll('#pageTabs .nav-tab').forEach((b) => {
+        b.classList.toggle('active', b.dataset.page === page);
+      });
+      document.getElementById('videoPageLeft').style.display = page === 'video' ? 'flex' : 'none';
+      document.getElementById('audioPageLeft').style.display = page === 'audio' ? 'flex' : 'none';
+      document.getElementById('model3dPageLeft').style.display = page === '3d' ? 'flex' : 'none';
+      document.querySelectorAll('.video-only').forEach((el) => {
+        if (!el.dataset.origDisplay) {
+          el.dataset.origDisplay = getComputedStyle(el).display || 'block';
+        }
+        el.style.display = page === 'video' ? el.dataset.origDisplay : 'none';
+      });
+    });
+
+    // 3D Studio Logic
+    let uploaded3dImageFile = null;
+    const mvImages = { front: {}, left: {}, right: {}, back: {} };
+
+    document.getElementById('engine3dSelect').addEventListener('change', (e) => {
+      const isMv = e.target.value === 'hunyuan3d-mv';
+      document.getElementById('single3dBox').style.display = isMv ? 'none' : 'flex';
+      document.getElementById('mv3dBox').style.display = isMv ? 'flex' : 'none';
+    });
+
+    document.querySelectorAll('input[data-mv-file]').forEach((inp) => {
+      inp.addEventListener('change', (e) => {
+        const view = inp.dataset.mvFile;
+        const f = e.target.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          mvImages[view].name = f.name;
+          mvImages[view].dataUrl = reader.result;
+        };
+        reader.readAsDataURL(f);
+      });
+    });
+
+    document.getElementById('image3dInput').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        uploaded3dImageFile = { name: f.name, dataUrl: reader.result };
+        document.getElementById('image3dPreview').src = reader.result;
+        document.getElementById('image3dName').textContent = f.name;
+        document.getElementById('image3dPreviewWrap').style.display = 'flex';
+      };
+      reader.readAsDataURL(f);
+    });
+
+    document.getElementById('clearSingle3dBtn').addEventListener('click', () => {
+      uploaded3dImageFile = null;
+      document.getElementById('image3dInput').value = '';
+      document.getElementById('local3dImagePath').value = '';
+      document.getElementById('image3dPreview').src = '';
+      document.getElementById('image3dName').textContent = '';
+      document.getElementById('image3dPreviewWrap').style.display = 'none';
+    });
+
+    function clearMvView(view) {
+      mvImages[view] = {};
+      const fInp = document.querySelector(`input[data-mv-file="${view}"]`);
+      const pInp = document.querySelector(`input[data-mv-path="${view}"]`);
+      if (fInp) fInp.value = '';
+      if (pInp) pInp.value = '';
+    }
+
+    document.querySelectorAll('[data-mv-clear]').forEach((btn) => {
+      btn.addEventListener('click', () => clearMvView(btn.dataset.mvClear));
+    });
+
+    document.getElementById('clearAllMvBtn').addEventListener('click', () => {
+      ['front', 'left', 'right', 'back'].forEach(clearMvView);
+    });
+
+    document.getElementById('start3dBtn').addEventListener('click', async () => {
+      els.logBox.textContent = '正在提交 3D 资产生成任务...';
+      const multiviewImages = {};
+      ['front', 'left', 'right', 'back'].forEach((v) => {
+        const lp = document.querySelector(`input[data-mv-path="${v}"]`).value.trim();
+        multiviewImages[v] = {
+          name: mvImages[v].name || `${v}.png`,
+          dataUrl: mvImages[v].dataUrl || '',
+          localPath: lp,
+        };
+      });
+      const payload = {
+        engine: document.getElementById('engine3dSelect').value,
+        gpu: els.gpuSelect.value,
+        auth: els.authSelect.value,
+        session: els.sessionName.value.trim() || 'video-studio',
+        outputDir: els.outputDir.value.trim() || '~/Downloads',
+        autoStop: els.autoStop.checked,
+        localImagePath: document.getElementById('local3dImagePath').value.trim(),
+        imageFile: uploaded3dImageFile,
+        multiviewImages,
+        options: {
+          removeBg: document.getElementById('removeBg3d').checked,
+          enableTexture: document.getElementById('enableTexture3d').checked,
+          mcResolution: document.getElementById('mcRes3d').value,
+        },
+      };
+      const res = await fetch('/api/3d/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        alert(data.message || '启动失败');
+        return;
+      }
+      if (!pollTimer) pollTimer = setInterval(pollStatus, 1000);
+      pollStatus();
+    });
+
+
+
+    function setAudioMode(mode) {
+      activeAudioMode = mode;
+      document.querySelectorAll('[data-audio-mode]').forEach((b) => {
+        const isOn = b.dataset.audioMode === mode;
+        b.className = isOn ? 'btn btn-primary' : 'btn';
+      });
+      document.getElementById('audioMediaBox').style.display = mode === 'tts' ? 'none' : 'flex';
+      document.getElementById('whisperOpts').style.display = mode === 'whisper' ? 'flex' : 'none';
+      document.getElementById('ttsOpts').style.display = mode === 'tts' ? 'flex' : 'none';
+      document.getElementById('demucsOpts').style.display = mode === 'demucs' ? 'block' : 'none';
+    }
+
+    document.getElementById('audioPageLeft').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-audio-mode]');
+      if (btn) setAudioMode(btn.dataset.audioMode);
+    });
+
+    document.getElementById('ttsEngine').addEventListener('change', (e) => {
+      const isCosy = e.target.value === 'cosyvoice' || e.target.value === 'f5-tts';
+      document.getElementById('cosyRefBox').style.display = isCosy ? 'flex' : 'none';
+      document.getElementById('edgeVoiceWrap').style.display = isCosy ? 'none' : 'block';
+      document.getElementById('edgeRateWrap').style.display = isCosy ? 'none' : 'block';
+    });
+
+    document.getElementById('audioMediaInput').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        uploadedMediaFile = { name: f.name, dataUrl: reader.result };
+        document.getElementById('audioMediaName').textContent = `已选择: ${f.name}`;
+      };
+      reader.readAsDataURL(f);
+    });
+
+    document.getElementById('refAudioInput').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        uploadedRefAudioFile = { name: f.name, dataUrl: reader.result };
+        document.getElementById('refAudioName').textContent = `已选择: ${f.name}`;
+      };
+      reader.readAsDataURL(f);
+    });
+
+    document.getElementById('audioStartBtn').addEventListener('click', async () => {
+      els.logBox.textContent = '正在提交音频/字幕任务...';
+      const payload = {
+        mode: activeAudioMode,
+        gpu: els.gpuSelect.value,
+        auth: els.authSelect.value,
+        session: els.sessionName.value.trim() || 'video-studio',
+        outputDir: els.outputDir.value.trim() || '~/Downloads',
+        autoStop: els.autoStop.checked,
+        localMediaPath: document.getElementById('localMediaPath').value.trim(),
+        mediaFile: uploadedMediaFile,
+        localRefAudioPath: document.getElementById('localRefAudioPath').value.trim(),
+        refAudioFile: uploadedRefAudioFile,
+        options: {
+          whisperModel: document.getElementById('whisperModel').value,
+          language: document.getElementById('whisperLang').value,
+          burnSubtitles: document.getElementById('burnSubtitles').checked,
+          ttsEngine: document.getElementById('ttsEngine').value,
+          ttsVoice: document.getElementById('ttsVoice').value,
+          ttsRate: document.getElementById('ttsRate').value,
+          ttsText: document.getElementById('ttsText').value,
+          refPromptText: document.getElementById('refPromptText').value,
+        },
+      };
+      const res = await fetch('/api/audio/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        alert(data.message || '启动失败');
+        return;
+      }
+      if (!pollTimer) pollTimer = setInterval(pollStatus, 1000);
+      pollStatus();
+    });
+
+    // --- Self-contained WebGL 3D Viewer & High-Res PNG Renderer (.obj + .glb) ---
+    const viewer3d = (() => {
+      const canvas = document.getElementById('viewer3dCanvas');
+      const gl = canvas.getContext('webgl', { alpha: true, preserveDrawingBuffer: true, antialias: true });
+      const infoEl = document.getElementById('viewer3dInfo');
+      const bgSel = document.getElementById('viewer3dBg');
+      const wireCb = document.getElementById('viewer3dWire');
+      const pngBtn = document.getElementById('render3dPngBtn');
+      const quadBtn = document.getElementById('render3dQuadBtn');
+
+      let meshData = null; // { positions: Float32Array, normals: Float32Array, colors: Float32Array, count: number }
+      let modelName = 'model';
+      let yaw = 0.4;
+      let pitch = 0.25;
+      let dist = 2.6;
+      let dragging = false;
+      let lastX = 0;
+      let lastY = 0;
+
+      if (!gl) {
+        infoEl.textContent = '浏览器不支持 WebGL';
+        return { loadBuffer: () => {} };
+      }
+
+      const vsSrc = `
+        attribute vec3 aPos;
+        attribute vec3 aNorm;
+        attribute vec3 aCol;
+        uniform mat4 uMVP;
+        uniform mat3 uNormMat;
+        varying vec3 vNorm;
+        varying vec3 vCol;
+        void main() {
+          gl_Position = uMVP * vec4(aPos, 1.0);
+          vNorm = normalize(uNormMat * aNorm);
+          vCol = aCol;
+        }
+      `;
+      const fsSrc = `
+        precision mediump float;
+        varying vec3 vNorm;
+        varying vec3 vCol;
+        uniform float uWire;
+        void main() {
+          if (uWire > 0.5) {
+            gl_FragColor = vec4(0.15, 0.55, 0.95, 1.0);
+            return;
+          }
+          vec3 n = normalize(vNorm);
+          vec3 l1 = normalize(vec3(0.6, 0.8, 1.0));
+          vec3 l2 = normalize(vec3(-0.7, 0.3, -0.5));
+          float diff1 = max(dot(n, l1), 0.0);
+          float diff2 = max(dot(n, l2), 0.0) * 0.35;
+          float ambient = 0.32;
+          vec3 lit = vCol * (ambient + diff1 * 0.72 + diff2);
+          gl_FragColor = vec4(clamp(lit, 0.0, 1.0), 1.0);
+        }
+      `;
+
+      function compileShader(type, src) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        return s;
+      }
+      const prog = gl.createProgram();
+      gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, vsSrc));
+      gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, fsSrc));
+      gl.linkProgram(prog);
+      gl.useProgram(prog);
+
+      const locPos = gl.getAttribLocation(prog, 'aPos');
+      const locNorm = gl.getAttribLocation(prog, 'aNorm');
+      const locCol = gl.getAttribLocation(prog, 'aCol');
+      const locMVP = gl.getUniformLocation(prog, 'uMVP');
+      const locNormMat = gl.getUniformLocation(prog, 'uNormMat');
+      const locWire = gl.getUniformLocation(prog, 'uWire');
+
+      const bufPos = gl.createBuffer();
+      const bufNorm = gl.createBuffer();
+      const bufCol = gl.createBuffer();
+
+      function mat4Perspective(fovRad, aspect, near, far) {
+        const f = 1.0 / Math.tan(fovRad / 2);
+        const nf = 1 / (near - far);
+        return new Float32Array([
+          f / aspect, 0, 0, 0,
+          0, f, 0, 0,
+          0, 0, (far + near) * nf, -1,
+          0, 0, (2 * far * near) * nf, 0,
+        ]);
+      }
+
+      function mat4Mul(a, b) {
+        const out = new Float32Array(16);
+        for (let c = 0; c < 4; c++) {
+          for (let r = 0; r < 4; r++) {
+            out[c * 4 + r] =
+              a[0 * 4 + r] * b[c * 4 + 0] +
+              a[1 * 4 + r] * b[c * 4 + 1] +
+              a[2 * 4 + r] * b[c * 4 + 2] +
+              a[3 * 4 + r] * b[c * 4 + 3];
+          }
+        }
+        return out;
+      }
+
+      function buildModelView(y, p, d) {
+        const cy = Math.cos(y), sy = Math.sin(y);
+        const cp = Math.cos(p), sp = Math.sin(p);
+        // RotY(y) then RotX(p) then Translate(0, 0, -d)
+        const ry = new Float32Array([
+          cy, 0, -sy, 0,
+          0, 1, 0, 0,
+          sy, 0, cy, 0,
+          0, 0, 0, 1,
+        ]);
+        const rx = new Float32Array([
+          1, 0, 0, 0,
+          0, cp, sp, 0,
+          0, -sp, cp, 0,
+          0, 0, 0, 1,
+        ]);
+        const tr = new Float32Array([
+          1, 0, 0, 0,
+          0, 1, 0, 0,
+          0, 0, 1, 0,
+          0, 0, -d, 1,
+        ]);
+        return mat4Mul(tr, mat4Mul(rx, ry));
+      }
+
+      function normalizeAndComputeNormals(posArr, colArr) {
+        const nVerts = posArr.length / 3;
+        let minX = Infinity, minY = Infinity, minZ = Infinity;
+        let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+        for (let i = 0; i < nVerts; i++) {
+          const x = posArr[i * 3], y = posArr[i * 3 + 1], z = posArr[i * 3 + 2];
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (y < minY) minY = y; if (y > maxY) maxY = y;
+          if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+        }
+        const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2, cz = (minZ + maxZ) / 2;
+        const scale = 1.6 / Math.max(maxX - minX, maxY - minY, maxZ - minZ, 1e-6);
+        const positions = new Float32Array(posArr.length);
+        const normals = new Float32Array(posArr.length);
+        for (let i = 0; i < nVerts; i++) {
+          positions[i * 3] = (posArr[i * 3] - cx) * scale;
+          positions[i * 3 + 1] = (posArr[i * 3 + 1] - cy) * scale;
+          positions[i * 3 + 2] = (posArr[i * 3 + 2] - cz) * scale;
+        }
+        for (let i = 0; i < nVerts; i += 3) {
+          const ax = positions[i * 3], ay = positions[i * 3 + 1], az = positions[i * 3 + 2];
+          const bx = positions[(i + 1) * 3], by = positions[(i + 1) * 3 + 1], bz = positions[(i + 1) * 3 + 2];
+          const cx2 = positions[(i + 2) * 3], cy2 = positions[(i + 2) * 3 + 1], cz2 = positions[(i + 2) * 3 + 2];
+          const ux = bx - ax, uy = by - ay, uz = bz - az;
+          const vx = cx2 - ax, vy = cy2 - ay, vz = cz2 - az;
+          let nx = uy * vz - uz * vy;
+          let ny = uz * vx - ux * vz;
+          let nz = ux * vy - uy * vx;
+          const len = Math.hypot(nx, ny, nz) || 1;
+          nx /= len; ny /= len; nz /= len;
+          for (let k = 0; k < 3; k++) {
+            normals[(i + k) * 3] = nx;
+            normals[(i + k) * 3 + 1] = ny;
+            normals[(i + k) * 3 + 2] = nz;
+          }
+        }
+        return { positions, normals, colors: colArr, count: nVerts };
+      }
+
+      function parseOBJ(text) {
+        const verts = [];
+        const vcols = [];
+        const outPos = [];
+        const outCol = [];
+        for (const rawLine of text.split(/\r?\n/)) {
+          const line = rawLine.trim();
+          if (!line || line.startsWith('#')) continue;
+          const parts = line.split(/\s+/);
+          if (parts[0] === 'v' && parts.length >= 4) {
+            verts.push([parseFloat(parts[1]), parseFloat(parts[2]), parseFloat(parts[3])]);
+            if (parts.length >= 7) {
+              vcols.push([parseFloat(parts[4]), parseFloat(parts[5]), parseFloat(parts[6])]);
+            } else {
+              vcols.push([0.82, 0.85, 0.90]);
+            }
+          } else if (parts[0] === 'f' && parts.length >= 4) {
+            const idxs = parts.slice(1).map((tok) => {
+              const vi = parseInt(tok.split('/')[0], 10);
+              return vi < 0 ? verts.length + vi : vi - 1;
+            });
+            for (let i = 1; i + 1 < idxs.length; i++) {
+              for (const id of [idxs[0], idxs[i], idxs[i + 1]]) {
+                const v = verts[id] || [0, 0, 0];
+                const c = vcols[id] || [0.82, 0.85, 0.90];
+                outPos.push(v[0], v[1], v[2]);
+                outCol.push(c[0], c[1], c[2]);
+              }
+            }
+          }
+        }
+        return normalizeAndComputeNormals(new Float32Array(outPos), new Float32Array(outCol));
+      }
+
+      function parseGLB(buffer) {
+        const dv = new DataView(buffer);
+        if (dv.getUint32(0, true) !== 0x46546c67) throw new Error('无效的 GLB 文件');
+        let offset = 12;
+        let jsonChunk = null;
+        let binChunk = null;
+        while (offset < buffer.byteLength) {
+          const chunkLen = dv.getUint32(offset, true);
+          const chunkType = dv.getUint32(offset + 4, true);
+          const slice = buffer.slice(offset + 8, offset + 8 + chunkLen);
+          if (chunkType === 0x4e4f534a) {
+            jsonChunk = JSON.parse(new TextDecoder().decode(slice));
+          } else if (chunkType === 0x004e4942) {
+            binChunk = slice;
+          }
+          offset += 8 + chunkLen;
+        }
+        if (!jsonChunk || !binChunk) throw new Error('GLB 缺少 JSON 或 BIN 数据');
+
+        function readAccessor(accIdx) {
+          const acc = jsonChunk.accessors[accIdx];
+          const bv = jsonChunk.bufferViews[acc.bufferView];
+          const byteOffset = (bv.byteOffset || 0) + (acc.byteOffset || 0);
+          const typeSizes = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
+          const comps = typeSizes[acc.type] || 1;
+          const total = acc.count * comps;
+          const stride = bv.byteStride || 0;
+          const ct = acc.componentType;
+          const elemBytes = (ct === 5126 || ct === 5125) ? 4 : (ct === 5123 || ct === 5122) ? 2 : 1;
+          const step = stride || (comps * elemBytes);
+          const out = new Float32Array(total);
+          const binDv = new DataView(binChunk);
+          for (let i = 0; i < acc.count; i++) {
+            const base = byteOffset + i * step;
+            for (let c = 0; c < comps; c++) {
+              const p = base + c * elemBytes;
+              let val = 0;
+              if (ct === 5126) val = binDv.getFloat32(p, true);
+              else if (ct === 5125) val = binDv.getUint32(p, true);
+              else if (ct === 5123) val = binDv.getUint16(p, true);
+              else if (ct === 5121) val = binDv.getUint8(p);
+              if (acc.normalized && ct === 5121) val /= 255.0;
+              if (acc.normalized && ct === 5123) val /= 65535.0;
+              out[i * comps + c] = val;
+            }
+          }
+          return { data: out, comps };
+        }
+
+        const outPos = [];
+        const outCol = [];
+        for (const mesh of jsonChunk.meshes || []) {
+          for (const prim of mesh.primitives || []) {
+            if (prim.attributes.POSITION === undefined) continue;
+            const pos = readAccessor(prim.attributes.POSITION).data;
+            const colAcc = prim.attributes.COLOR_0 !== undefined ? readAccessor(prim.attributes.COLOR_0) : null;
+            const idxs = prim.indices !== undefined ? readAccessor(prim.indices).data : null;
+            const triCount = idxs ? idxs.length : pos.length / 3;
+            for (let i = 0; i < triCount; i++) {
+              const vi = idxs ? idxs[i] : i;
+              outPos.push(pos[vi * 3], pos[vi * 3 + 1], pos[vi * 3 + 2]);
+              if (colAcc) {
+                const cc = colAcc.comps;
+                outCol.push(colAcc.data[vi * cc], colAcc.data[vi * cc + 1], colAcc.data[vi * cc + 2]);
+              } else {
+                outCol.push(0.82, 0.85, 0.90);
+              }
+            }
+          }
+        }
+        return normalizeAndComputeNormals(new Float32Array(outPos), new Float32Array(outCol));
+      }
+
+      function uploadMesh(data, name) {
+        meshData = data;
+        modelName = name.replace(/\.(glb|obj)$/i, '');
+        gl.bindBuffer(gl.ARRAY_BUFFER, bufPos);
+        gl.bufferData(gl.ARRAY_BUFFER, meshData.positions, gl.STATIC_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, bufNorm);
+        gl.bufferData(gl.ARRAY_BUFFER, meshData.normals, gl.STATIC_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, bufCol);
+        gl.bufferData(gl.ARRAY_BUFFER, meshData.colors, gl.STATIC_DRAW);
+        infoEl.textContent = `${name} (${Math.round(meshData.count / 3)} 面)`;
+        pngBtn.disabled = false;
+        quadBtn.disabled = false;
+        draw();
+      }
+
+      function draw(targetW = canvas.width, targetH = canvas.height, customYaw = yaw, customPitch = pitch) {
+        gl.viewport(0, 0, targetW, targetH);
+        const bg = bgSel.value;
+        if (bg === 'white') gl.clearColor(1, 1, 1, 1);
+        else if (bg === 'dark') gl.clearColor(0.06, 0.09, 0.14, 1);
+        else gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.enable(gl.DEPTH_TEST);
+        if (!meshData || meshData.count === 0) return;
+
+        const proj = mat4Perspective(45 * Math.PI / 180, targetW / targetH, 0.1, 100.0);
+        const mv = buildModelView(customYaw, customPitch, dist);
+        const mvp = mat4Mul(proj, mv);
+        const normMat = new Float32Array([
+          mv[0], mv[1], mv[2],
+          mv[4], mv[5], mv[6],
+          mv[8], mv[9], mv[10],
+        ]);
+
+        gl.uniformMatrix4fv(locMVP, false, mvp);
+        gl.uniformMatrix3fv(locNormMat, false, normMat);
+        gl.uniform1f(locWire, wireCb.checked ? 1.0 : 0.0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, bufPos);
+        gl.enableVertexAttribArray(locPos);
+        gl.vertexAttribPointer(locPos, 3, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, bufNorm);
+        gl.enableVertexAttribArray(locNorm);
+        gl.vertexAttribPointer(locNorm, 3, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, bufCol);
+        gl.enableVertexAttribArray(locCol);
+        gl.vertexAttribPointer(locCol, 3, gl.FLOAT, false, 0, 0);
+
+        gl.drawArrays(wireCb.checked ? gl.LINES : gl.TRIANGLES, 0, meshData.count);
+      }
+
+      async function renderToPng(w, h, y, p, filename) {
+        const prevW = canvas.width, prevH = canvas.height;
+        canvas.width = w;
+        canvas.height = h;
+        draw(w, h, y, p);
+        const url = canvas.toDataURL('image/png');
+        canvas.width = prevW;
+        canvas.height = prevH;
+        draw();
+        try {
+          const res = await fetch('/api/save-image', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              outputDir: els.outputDir.value.trim() || '~/Downloads',
+              filename,
+              dataUrl: url,
+            }),
+          });
+          const data = await res.json();
+          if (data.ok) {
+            infoEl.textContent = `已保存: ${data.path}`;
+            pollStatus();
+          } else {
+            alert('保存失败: ' + (data.error || '未知错误'));
+          }
+        } catch (err) {
+          alert('保存失败: ' + err);
+        }
+      }
+
+      canvas.addEventListener('mousedown', (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; canvas.style.cursor = 'grabbing'; });
+      window.addEventListener('mouseup', () => { dragging = false; canvas.style.cursor = 'grab'; });
+      window.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        yaw += (e.clientX - lastX) * 0.01;
+        pitch = Math.max(-1.45, Math.min(1.45, pitch + (e.clientY - lastY) * 0.01));
+        lastX = e.clientX;
+        lastY = e.clientY;
+        draw();
+      });
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        dist = Math.max(1.0, Math.min(8.0, dist + e.deltaY * 0.002));
+        draw();
+      }, { passive: false });
+
+      document.querySelectorAll('[data-cam]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const c = btn.dataset.cam;
+          if (c === 'front') { yaw = 0; pitch = 0.05; }
+          else if (c === 'left') { yaw = -Math.PI / 2; pitch = 0.05; }
+          else if (c === 'right') { yaw = Math.PI / 2; pitch = 0.05; }
+          else if (c === 'back') { yaw = Math.PI; pitch = 0.05; }
+          else if (c === 'top') { yaw = 0; pitch = 1.4; }
+          draw();
+        });
+      });
+
+      bgSel.addEventListener('change', () => draw());
+      wireCb.addEventListener('change', () => draw());
+
+      pngBtn.addEventListener('click', () => {
+        const [w, h] = document.getElementById('render3dSize').value.split('x').map(Number);
+        renderToPng(w, h, yaw, pitch, `${modelName}_render.png`);
+      });
+
+      quadBtn.addEventListener('click', () => {
+        const [w, h] = document.getElementById('render3dSize').value.split('x').map(Number);
+        const views = [
+          ['front', 0, 0.05],
+          ['left', -Math.PI / 2, 0.05],
+          ['back', Math.PI, 0.05],
+          ['top', 0, 1.4],
+        ];
+        views.forEach(([tag, y, p], idx) => {
+          setTimeout(() => renderToPng(w, h, y, p, `${modelName}_${tag}.png`), idx * 250);
+        });
+      });
+
+      return {
+        loadBuffer(buf, name) {
+          try {
+            const data = name.toLowerCase().endsWith('.obj')
+              ? parseOBJ(new TextDecoder().decode(buf))
+              : parseGLB(buf);
+            uploadMesh(data, name);
+          } catch (err) {
+            alert('解析 3D 模型失败: ' + err);
+          }
+        },
+      };
+    })();
+
+    document.getElementById('viewer3dFile').addEventListener('change', async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const buf = await f.arrayBuffer();
+      viewer3d.loadBuffer(buf, f.name);
+    });
+
+    window.openDownloaded3d = async function (filePath) {
+      document.querySelector('#pageTabs [data-page="3d"]').click();
+      const res = await fetch('/api/file?path=' + encodeURIComponent(filePath));
+      if (!res.ok) {
+        alert('读取本地文件失败');
+        return;
+      }
+      const buf = await res.arrayBuffer();
+      const name = filePath.split('/').pop();
+      viewer3d.loadBuffer(buf, name);
+    };
+
+    renderQueue();
+    fetchUsage();
+    pollStatus();
+  </script>
+</body>
+</html>

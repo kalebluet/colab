@@ -1,0 +1,28 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "colab-studio-mcp"
+version = "0.1.0"
+description = "MCP Server & Local Web Studio for running AI Video, Audio/Voice Cloning (F5-TTS/CosyVoice2/Whisper/Demucs), and Textured 3D (Hunyuan3D-2/TripoSR) on Google Colab GPUs."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+  "mcp>=1.2.0,<2",
+]
+
+[project.scripts]
+colab-studio-mcp = "mcp_server:main"
+colab-studio-web = "server:main"
+
+[tool.hatch.build.targets.wheel]
+include = [
+  "mcp_server.py",
+  "server.py",
+  "blueprint_runner.py",
+  "audio_runner.py",
+  "model3d_runner.py",
+  "index.html",
+]

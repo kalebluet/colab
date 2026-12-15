@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+*$py.class
+runs/
+.DS_Store
+*.mp4
+*.wav
+*.mp3
+*.glb
+*.obj
+*.mtl
+*.png
+!demo_cinema_8s_Colab.ipynb
+.venv/
+dist/
+build/
+*.egg-info/
