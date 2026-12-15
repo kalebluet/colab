@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "colab-studio-mcp"
-version = "0.1.0"
+version = "0.2.0"
 description = "MCP Server & Local Web Studio for running AI Video, Audio/Voice Cloning (F5-TTS/CosyVoice2/Whisper/Demucs), and Textured 3D (Hunyuan3D-2/TripoSR) on Google Colab GPUs."
 readme = "README.md"
 requires-python = ">=3.10"

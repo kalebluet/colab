@@ -240,13 +240,29 @@ def boost_motion_prompt(prompt: str) -> str:
 
 
 def find_ref_image(shot: dict, shot_idx: int, prev_clip_last_frame: Path | None) -> Path | None:
+    import re as _re
     assets_dir = Path("/content/outputs/assets")
     shot_id = str(shot.get("shot_id") or "").strip()
-    num_tag = f"{shot_idx + 1:02d}"
 
-    # 1. If user provided an explicit keyframe for this specific shot (e.g. KF_S02.jpg, S02.png, KF_01.jpg), prefer it
+    # Extract explicit numeric index from shot_id (e.g. S02 -> 02) or title (e.g. SEG_02 -> 02)
+    shot_digits_m = _re.search(r"(\d+)", shot_id)
+    shot_digits = f"{int(shot_digits_m.group(1)):02d}" if shot_digits_m else ""
+    title_digits_m = _re.search(r"(?:SEG|PART|CLIP)[_\s-]*(\d+)", str(CONFIG.get("title") or ""), _re.IGNORECASE)
+    title_digits = f"{int(title_digits_m.group(1)):02d}" if title_digits_m else ""
+    fallback_digits = f"{shot_idx + 1:02d}"
+
+    # 1. If user provided an explicit keyframe for this specific shot (e.g. KF_S02.jpg, S02.png, KF_02.jpg), prefer it
     if assets_dir.exists():
-        exact_stems = [s for s in (f"KF_{shot_id}", shot_id, f"KF_{num_tag}") if s]
+        exact_stems: list[str] = []
+        for s in (
+            f"KF_{shot_id}" if shot_id else "",
+            shot_id,
+            f"KF_{shot_digits}" if shot_digits else "",
+            f"KF_{title_digits}" if title_digits else "",
+            f"KF_{fallback_digits}" if (not shot_digits and not title_digits) else "",
+        ):
+            if s and s not in exact_stems:
+                exact_stems.append(s)
         for stem_cand in exact_stems:
             for p in sorted(assets_dir.iterdir()):
                 if p.stem.upper() == stem_cand.upper() and p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"):
