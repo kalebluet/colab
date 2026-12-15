@@ -512,13 +512,14 @@ def render_diffusion_shots(shots_info: list[tuple[dict, float, Path]]):
             print(f"Loading {repo} (I2V) ...", flush=True)
             p = CogVideoXImageToVideoPipeline.from_pretrained(repo, torch_dtype=torch.bfloat16)
             p.enable_model_cpu_offload()
+            p.vae.enable_slicing()
             p.vae.enable_tiling()
             return p
         pipe = get_cached_pipe(f"cog-i2v:{repo}", _load_cog_i2v)
         gen_fps = 8
         for idx, (shot, dur, out_mp4) in enumerate(shots_info):
             ref_path = find_ref_image(shot, idx, prev_clip_last)
-            num_frames = min(49, max(17, int(dur * gen_fps)))
+            num_frames = min(49, max(17, ((int(round(dur * gen_fps)) + 3) // 4) * 4 + 1))
             gen = torch.Generator(device="cpu").manual_seed(CONFIG["seed"] + idx)
             if ref_path:
                 print(f"[{shot['shot_id']}] CogVideoX I2V ref image: {ref_path}", flush=True)
@@ -530,9 +531,10 @@ def render_diffusion_shots(shots_info: list[tuple[dict, float, Path]]):
                 image=pil_img,
                 prompt=pick_prompt(shot, bool(ref_path)),
                 num_videos_per_prompt=1,
-                num_inference_steps=30,
+                num_inference_steps=50,
                 num_frames=num_frames,
                 guidance_scale=6.0,
+                use_dynamic_cfg=True,
                 generator=gen,
             ).frames[0]
             export_to_video(out, str(out_mp4), fps=gen_fps)
@@ -587,17 +589,19 @@ def render_diffusion_shots(shots_info: list[tuple[dict, float, Path]]):
         print(f"Loading {repo} ...", flush=True)
         pipe = CogVideoXPipeline.from_pretrained(repo, torch_dtype=torch.float16)
         pipe.enable_model_cpu_offload()
+        pipe.vae.enable_slicing()
         pipe.vae.enable_tiling()
         gen_fps = 8
         for idx, (shot, dur, out_mp4) in enumerate(shots_info):
-            num_frames = min(49, max(17, int(dur * gen_fps)))
+            num_frames = min(49, max(17, ((int(round(dur * gen_fps)) + 3) // 4) * 4 + 1))
             gen = torch.Generator(device="cpu").manual_seed(CONFIG["seed"] + idx)
             out = pipe(
                 prompt=shot["visual_prompt"],
                 num_videos_per_prompt=1,
-                num_inference_steps=30,
+                num_inference_steps=50,
                 num_frames=num_frames,
                 guidance_scale=6.0,
+                use_dynamic_cfg=True,
                 generator=gen,
             ).frames[0]
             export_to_video(out, str(out_mp4), fps=gen_fps)
